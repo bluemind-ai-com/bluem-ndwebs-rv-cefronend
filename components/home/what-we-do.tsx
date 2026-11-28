@@ -27,7 +27,6 @@ export default function WhatWeDo() {
 
   return <section className={styles.section} data-what-we-do data-no-translate dir={locale === "ar" ? "rtl" : "ltr"} aria-labelledby="what-we-do-title">
     <div className={styles.inner}>
-      <p className={styles.eyebrow}>BLUEMIND WEB SERVICE</p>
       <h2 id="what-we-do-title" className={styles.title}>{titles[locale]}</h2>
       <div className={styles.folioDevices} data-folio-devices dir="ltr" aria-label="Folio Books responsive website previews">
         <div className={`${styles.folioDevice} ${styles.folioDesktop}`} data-folio-device="desktop">
