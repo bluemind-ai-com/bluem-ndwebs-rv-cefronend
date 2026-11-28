@@ -3,9 +3,9 @@
   --font-heading-family: "Playfair Display", Georgia, "Times New Roman", serif;
   --control-radius: 999px;
   --icon-control-radius: 50%;
-  --bluemind-text: #14243B;
+  --bluemind-text: #2A466E;
   --bluemind-blue: #14243B;
-  --bluemind-heading: #14243B;
+  --bluemind-heading: #2A466E;
   --bluemind-blue-hover: #EDF3FA;
   --bluemind-border: #d5dfeb;
   --bluemind-divider: #d9e3ed;
@@ -96,8 +96,15 @@ body :where(
   [class*="Subheading"],
   [class*="description"],
   [class*="Description"]
+):not(
+  [data-hero-visual],
+  [data-hero-visual] *,
+  [data-demo-site],
+  [data-demo-site] *,
+  [data-preview-container],
+  [data-preview-container] *
 ) {
-  color: #14243B !important;
+  color: #2A466E !important;
 }
 
 body :where(
