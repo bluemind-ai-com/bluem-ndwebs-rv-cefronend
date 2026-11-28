@@ -80,7 +80,7 @@
 .signInLink { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px; border: 0; border-radius: 999px; background: transparent; box-shadow: none; color: var(--bluemind-text); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; text-decoration: none; transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
 .signInLink[aria-current="page"] { color: var(--bluemind-blue); }
 .languageSelector { position: relative; display: inline-flex; align-items: center; }
-.languageButton { width: auto; min-width: 68px; height: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid #dfe3e9; border-radius: 999px; background: #fff; color: var(--bluemind-text); font-size: 12px !important; font-weight: 500; letter-spacing: 0; line-height: 1; cursor: pointer; transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
+.languageButton { width: auto; min-width: 68px; height: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid #2A466E; border-radius: 999px; background: #fff; color: var(--bluemind-text); font-size: 12px !important; font-weight: 500; letter-spacing: 0; line-height: 1; cursor: pointer; transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
 .languageIcon { color: var(--bluemind-blue); flex-shrink: 0; filter: drop-shadow(0 1px 1px #142d4e15); }
 .languageChevron { color: #7d8794; margin-left: 1px; }
 .languageMenu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 25; display: none; gap: 4px; min-width: 168px; padding: 8px; border: 1px solid #dfe5ed; border-radius: 16px; background: #fff; box-shadow: 0 18px 44px #1118271f; pointer-events: none; }
@@ -91,7 +91,7 @@
 .languageMenu button[data-selected="true"] small { color: var(--bluemind-blue); }
 .header a:focus-visible,
 .header button:focus-visible { outline-color: var(--bluemind-blue); }
-.menuToggle { width: 86px; min-width: 86px; height: 44px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #dfe3e9; border-radius: 999px; background: #fff; color: var(--bluemind-text); padding: 0 12px; font-size: 12px !important; line-height: 1; cursor: pointer; transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
+.menuToggle { width: 86px; min-width: 86px; height: 44px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #2A466E; border-radius: 999px; background: #fff; color: var(--bluemind-text); padding: 0 12px; font-size: 12px !important; line-height: 1; cursor: pointer; transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
 .menuToggle[data-expanded="true"] { border-color: var(--bluemind-blue); background: #edf3fa; color: var(--bluemind-blue); }
 .menuLabel, .menuSymbol { display: inline-flex; align-items: center; }
 .menuSymbol { width: 20px; height: 20px; place-items: center; color: var(--bluemind-blue); flex-shrink: 0; }
@@ -316,7 +316,7 @@
 
   .languageButton,
   .menuToggle {
-    border-color: rgba(210, 218, 228, .82);
+    border-color: #2A466E;
     background: rgba(255, 255, 255, .56);
   }
 
