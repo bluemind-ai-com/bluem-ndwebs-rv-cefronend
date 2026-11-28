@@ -6,6 +6,7 @@ import { StarMark } from "../../components/star-mark";
 import buttonStyles from "../../components/home/hero.module.css";
 import pageStyles from "../../components/page-identity.module.css";
 import { carePlans, planDetails, priceFor, type Billing, type PlanName } from "./care-data";
+import BillingToggle from "./billing-toggle";
 import CareFaq from "./care-faq";
 import styles from "./care.module.css";
 
@@ -153,13 +154,7 @@ export default function CareSubscriptionDemoFlow() {
   return <>
     <section className={`${styles.plansSection} ${pageStyles.enter}`} aria-labelledby="care-plans-title">
       <div className={styles.plansIntro}><h2 id="care-plans-title">Choose your plan.</h2><p>Simple, reliable website care that fits your needs.</p></div>
-      <fieldset className={styles.billingToggle}>
-        <legend className={styles.srOnly}>Pricing billing cycle</legend>
-        {(["Monthly", "Yearly"] as const).map(cycle => <label key={cycle} className={styles.billingOption}>
-          <input type="radio" name="pricing-billing" value={cycle} checked={billing === cycle} onChange={() => setBilling(cycle)} />
-          <span>{cycle}{cycle === "Yearly" && <small>2 months free</small>}</span>
-        </label>)}
-      </fieldset>
+      <BillingToggle value={billing} onChange={setBilling} />
       <p className={styles.saving}>Annual billing is paid upfront once per year: 10 months of payments for 12 months of service.</p>
       <div className={styles.pricing}>
         {carePlans.map(item => <article key={item.id} className={`${styles.plan} ${item.recommended ? styles.popular : ""}`} aria-labelledby={`care-plan-${item.id}`}>

@@ -5,13 +5,14 @@
 .plansSection { border-top: 1px solid var(--bluemind-border); padding-top: 28px; background: #fff; }
 .plansIntro h2, .faq > h2, .formSection > h2 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -.8px; line-height: 1.35; }
 .plansIntro p, .formIntro { margin: 12px 0 0; color: var(--bluemind-text); font-size: 14px; line-height: 1.8; }
-.billingToggle { display: flex; width: fit-content; max-width: 100%; gap: 4px; margin: 26px 0 0; padding: 5px; border: 1px solid #dfe4eb; border-radius: 9999px; overflow: hidden; }
-.billingOption { position: relative; cursor: pointer; }
+.billingToggle { position: relative; display: flex; width: fit-content; max-width: 100%; gap: 4px; margin: 26px 0 0; padding: 5px; border: 1px solid #dfe4eb; border-radius: 9999px; overflow: visible; }
+.billingIndicator { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 0; border-radius: 9999px; background: var(--bluemind-blue); pointer-events: none; will-change: transform; transition: transform 280ms cubic-bezier(.22, .75, .22, 1), width 180ms ease; }
+.billingOption { position: relative; z-index: 1; cursor: pointer; }
 .billingOption input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.billingOption > span { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 20px; border-radius: 9999px; color: var(--bluemind-text); font-size: 14px; font-weight: 500; }
-.billingOption small { padding: 4px 6px; border: 1px solid #dfe4eb; border-radius: 5px; color: var(--bluemind-text); font-size: 9px; white-space: nowrap; }
-.billingOption input:checked + span { background: var(--bluemind-blue); color: #fff; }
-.billingOption input:checked + span small { color: #fff; border-color: #757b86; }
+.billingOption > span { position: relative; z-index: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 9999px; color: var(--bluemind-text); font-size: 14px; font-weight: 500; }
+.billingOption small { padding: 4px 6px; border: 1px solid #c7d4e3; border-radius: 5px; background: #fff; color: var(--bluemind-text); font-size: 10px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.billingOption input:checked + span { color: #fff; }
+.billingOption input:checked + span small { background: #fff; color: #102a4a; border-color: #fff; }
 .billingOption input:focus-visible + span { outline: 2px solid var(--bluemind-blue); outline-offset: 3px; }
 .saving { margin: 10px 0 24px; color: var(--bluemind-text); font-size: 12px; line-height: 1.8; }
 .testNotice { margin: 12px 0 24px; width: fit-content; max-width: 100%; padding: 9px 12px; border: 1px solid #eedaa5; border-radius: 999px; background: #fff8e8; color: #765112; font-size: 12px; font-weight: 700; line-height: 1.5; }
@@ -181,5 +182,8 @@
   .selection span { display: block; margin-left: 0; margin-top: 3px; }
   .formSection form > .button { max-width: 100%; padding-inline: 20px; font-size: 15px; }
   .watermark { width: min(360px, 86vw); top: -26px; right: -92px; opacity: .13; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .billingIndicator { transition-duration: 0ms; }
 }
 

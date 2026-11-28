@@ -16,6 +16,7 @@ import {
 } from "../lib/api-client";
 import { carePlans, planDetails, priceFor, type Billing, type PlanName } from "./care-data";
 import CareFaq from "./care-faq";
+import BillingToggle from "./billing-toggle";
 import styles from "./care.module.css";
 
 type CareStep = "verify" | "code" | "review" | "processing" | "success" | "error";
@@ -290,13 +291,7 @@ export default function CareSubscriptionFlow() {
   return <>
     <section className={`${styles.plansSection} ${pageStyles.enter}`} aria-labelledby="care-plans-title">
       <div className={styles.plansIntro}><h2 id="care-plans-title">Choose your plan.</h2><p>Simple, reliable website care that fits your needs.</p></div>
-      <fieldset className={styles.billingToggle}>
-        <legend className={styles.srOnly}>Pricing billing cycle</legend>
-        {(["Monthly", "Yearly"] as const).map(cycle => <label key={cycle} className={styles.billingOption}>
-          <input type="radio" name="pricing-billing" value={cycle} checked={billing === cycle} onChange={() => setBilling(cycle)} />
-          <span>{cycle}{cycle === "Yearly" && <small>2 months free</small>}</span>
-        </label>)}
-      </fieldset>
+      <BillingToggle value={billing} onChange={setBilling} />
       <p className={styles.saving}>Annual billing is paid upfront once per year: 10 months of payments for 12 months of service.</p>
       {testMode && <p className={styles.testNotice}>Sandbox Care Test Mode: Stripe will use separate 5 SEK monthly/yearly test prices.</p>}
       <div className={styles.pricing}>
