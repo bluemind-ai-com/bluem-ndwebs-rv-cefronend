@@ -19,8 +19,7 @@ function PaymentSet({ duplicate = false, invoiceLabel }: { duplicate?: boolean; 
 
 export default function PaymentMethods() {
   const { locale } = useLocalization();
-  return <section className={styles.paymentMethods} aria-labelledby="payment-methods-title" data-payment-methods data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
-    <h2 id="payment-methods-title" className={styles.paymentTitle}>{titles[locale]}</h2>
+  return <section className={styles.paymentMethods} aria-label={titles[locale]} data-payment-methods data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
     <div className={styles.paymentViewport}>
       <div className={styles.paymentTrack} data-payment-track>
         <PaymentSet invoiceLabel={invoiceLabels[locale]} />
