@@ -110,8 +110,10 @@
 .cancelPanel select, .cancelPanel textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #dfe4eb; border-radius: 10px; background: #fff; color: var(--bluemind-text); font: inherit; }
 .checkoutActions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .cancelEntry { margin-top: 26px; }
-.modalBackdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgb(8 12 18 / 28%); backdrop-filter: blur(8px); }
+.manageEntry { margin-top: 28px; text-align: center; }
+.modalBackdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgb(8 12 18 / 28%); backdrop-filter: blur(8px); animation: modalBackdropIn 180ms ease-out both; }
 .careModal { position: relative; width: min(760px, 100%); max-height: min(84vh, 820px); overflow-y: auto; padding: 30px; border: 1px solid #dfe4eb; border-radius: 16px; background: #fff; box-shadow: 0 30px 90px rgb(13 20 32 / 22%); }
+.careModal { animation: careModalIn 220ms cubic-bezier(.22, .75, .22, 1) both; }
 .careModal h2 { margin: 0 38px 18px 0; color: var(--bluemind-text); font-size: clamp(23px, 3vw, 30px); font-weight: 500; line-height: 1.25; letter-spacing: -.7px; }
 .modalClose { position: absolute; top: 18px; right: 18px; display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid #dfe4eb; border-radius: 999px; background: #fff; color: var(--bluemind-text); cursor: pointer; font: inherit; font-size: 23px; line-height: 1; }
 .modalClose:focus-visible { outline: 2px solid var(--bluemind-blue); outline-offset: 3px; }
@@ -135,6 +137,8 @@
 .watermark { position: absolute; z-index: 0; top: -78px; right: clamp(-120px, -7vw, -64px); width: clamp(420px, 45vw, 660px); aspect-ratio: 1 / 1; opacity: .17; pointer-events: none; user-select: none; }
 .watermark img { display: block; width: 100%; height: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@keyframes modalBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes careModalIn { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (max-width: 1050px) {
   .pricing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plan:last-child { grid-column: 1 / -1; }
@@ -173,5 +177,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .billingIndicator { transition-duration: 0ms; }
+  .modalBackdrop, .careModal { animation: none; }
 }
 
