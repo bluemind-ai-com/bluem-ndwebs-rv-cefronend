@@ -145,6 +145,36 @@ export async function getStripeCheckoutStatus(sessionId: string): Promise<Stripe
 
 export type CareBillingInterval = "monthly" | "yearly";
 
+export type CarePlanApi = {
+  planId: "care-basic" | "care-plus" | "care-pro";
+  name: string;
+  monthlyAmountOre: number;
+  yearlyAmountOre: number;
+  currency: string;
+  features: string[];
+  yearlyRule: string;
+  annualSavingsOre: number;
+};
+
+export type CarePlansResult =
+  | { success: true; plans: CarePlanApi[] }
+  | { success: false; error: string };
+
+export async function getCarePlans(): Promise<CarePlansResult> {
+  if (TEST_SITE) return { success: false, error: "Test environment: subscription prices are disabled." };
+  if (!API_BASE_URL) return { success: false, error: "Service is not configured yet. Please try again later." };
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/care/plans`, { cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data?.success !== true || !Array.isArray(data?.plans)) {
+      return { success: false, error: typeof data?.error === "string" ? data.error : "We could not load the current subscription prices." };
+    }
+    return { success: true, plans: data.plans as CarePlanApi[] };
+  } catch {
+    return { success: false, error: "We could not reach the subscription service. Please try again later." };
+  }
+}
+
 export type CareCheckoutPayload = {
   planId: string;
   billingInterval: CareBillingInterval;

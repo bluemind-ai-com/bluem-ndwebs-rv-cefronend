@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { StarMark } from "../../components/star-mark";
 import buttonStyles from "../../components/home/hero.module.css";
 import pageStyles from "../../components/page-identity.module.css";
-import { carePlans, planDetails, priceFor, type Billing, type PlanName } from "./care-data";
+import { carePlans, priceFor, type Billing, type PlanName } from "./care-data";
 import BillingToggle from "./billing-toggle";
 import CareFaq from "./care-faq";
 import styles from "./care.module.css";
@@ -78,7 +78,6 @@ export default function CareSubscriptionDemoFlow() {
   const [cancelReasonText, setCancelReasonText] = useState("");
 
   const selectedPlan = useMemo(() => carePlans.find(item => item.name === selectedPlanName) ?? carePlans[1], [selectedPlanName]);
-  const yearlySavings = selectedPlan.monthly * 12 - selectedPlan.yearly;
 
   useEffect(() => {
     if (!purchaseOpen && !cancelOpen) return;
@@ -153,24 +152,19 @@ export default function CareSubscriptionDemoFlow() {
 
   return <>
     <section className={`${styles.plansSection} ${pageStyles.enter}`} aria-labelledby="care-plans-title">
-      <div className={styles.plansIntro}><h2 id="care-plans-title">Choose your plan.</h2><p>Simple, reliable website care that fits your needs.</p></div>
       <BillingToggle value={billing} onChange={setBilling} />
-      <p className={styles.saving}>Annual billing is paid upfront once per year: 10 months of payments for 12 months of service.</p>
+      <p className={styles.saving}>{billing === "Yearly" ? "Billed yearly upfront. Get 12 months for the price of 10." : "Billed monthly and renews monthly until cancelled."}</p>
       <div className={styles.pricing}>
         {carePlans.map(item => <article key={item.id} className={`${styles.plan} ${item.recommended ? styles.popular : ""}`} aria-labelledby={`care-plan-${item.id}`}>
           <div className={styles.planTop}><span>{item.id}</span>{item.recommended && <span className={styles.badge}>Recommended</span>}</div>
           <h3 id={`care-plan-${item.id}`}>{item.name}</h3>
           <p className={styles.description}>{item.description}</p>
           <div className={styles.priceSlot}><p key={billing} className={styles.price}><strong>{priceFor(item, billing).replace(" SEK", "")}</strong><span>SEK / {billing === "Monthly" ? "month" : "year"} · VAT included</span></p></div>
-          {billing === "Yearly" && <p className={styles.formNote}>Pay upfront. Save {(item.monthly * 12 - item.yearly).toLocaleString("sv-SE")} SEK and receive 12 months of coverage.</p>}
           <ul className={styles.featureList}>{item.features.map(feature => <li key={feature}><StarMark className={styles.star} /><span>{feature}</span></li>)}</ul>
           <button type="button" className={`${buttonClass} ${item.recommended ? buttonStyles.primaryCta : ""}`} onClick={() => openPurchaseModal(item.name)}>Choose {item.name.replace("BlueMind ", "")}</button>
         </article>)}
       </div>
-      <details className={styles.planDetails}>
-        <summary>Plan details</summary>
-        <ul>{planDetails.map(detail => <li key={detail}>{detail}</li>)}</ul>
-      </details>
+      <div className={styles.planNotes}><p>Website care is optional.</p><p>Hosting, domains and paid third-party services are not included.</p></div>
     </section>
 
     <CareFaq>
@@ -186,7 +180,7 @@ export default function CareSubscriptionDemoFlow() {
           <p className={styles.modalEyebrow}>Preview</p>
           <h2 id="care-purchase-title">Subscribe to BlueMind Care</h2>
           <div className={styles.modalSummary}><strong>{selectedPlan.name}</strong><span>{displayPrice(selectedPlan, billing)}</span></div>
-          {billing === "Yearly" && <p className={styles.formNote}>Yearly billing is paid upfront. You save {yearlySavings.toLocaleString("sv-SE")} SEK and receive 12 months of service.</p>}
+          {billing === "Yearly" && <p className={styles.formNote}>Billed yearly upfront. Get 12 months for the price of 10.</p>}
           <div className={styles.formGrid}>
             <div className={styles.field}><label htmlFor="care-demo-email">Email Address <span aria-hidden="true">*</span></label><input id="care-demo-email" type="email" value={orderEmail} onChange={event => setOrderEmail(event.target.value)} placeholder="customer@email.com" required /></div>
             <div className={styles.field}><label htmlFor="care-demo-order">Order Number <span aria-hidden="true">*</span></label><input id="care-demo-order" value={orderNumber} onChange={event => setOrderNumber(event.target.value)} placeholder="#512" required /></div>

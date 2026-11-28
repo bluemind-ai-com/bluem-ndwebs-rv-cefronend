@@ -1,7 +1,6 @@
 {
   "en": {
     "title": "Frequently Asked Questions",
-    "subtitle": "Everything you need to know about BlueMind Care.",
     "questions": [
       { "question": "What is included in BlueMind Care?", "answers": [
         { "text": "BlueMind Care helps keep your website maintained, monitored, and running smoothly." },
@@ -45,7 +44,6 @@
   },
   "sv": {
     "title": "Vanliga frågor",
-    "subtitle": "Allt du behöver veta om BlueMind Care.",
     "questions": [
       { "question": "Vad ingår i BlueMind Care?", "answers": [
         { "text": "BlueMind Care hjälper till att underhålla och övervaka din webbplats så att den fungerar smidigt." },
@@ -89,7 +87,6 @@
   },
   "ar": {
     "title": "الأسئلة الشائعة",
-    "subtitle": "كل ما تحتاج إلى معرفته عن BlueMind Care.",
     "questions": [
       { "question": "ماذا تشمل خدمة BlueMind Care؟", "answers": [
         { "text": "تساعد BlueMind Care في صيانة موقعك ومراقبته والحفاظ على عمله بسلاسة." },

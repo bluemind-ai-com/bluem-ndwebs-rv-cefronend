@@ -15,7 +15,6 @@ export default function CareFaq({ children }: { children?: ReactNode }) {
   return (
     <section className={`${styles.faq} ${pageStyles.enter}`} aria-labelledby="care-faq-title">
       <h2 id="care-faq-title" data-no-translate dir={direction}>{faq.title}</h2>
-      <p className={styles.formIntro} data-no-translate dir={direction}>{faq.subtitle}</p>
       <div className={styles.questions} data-no-translate dir={direction}>
         {faq.questions.map((item, index) => (
           <details key={index}>
