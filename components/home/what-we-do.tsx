@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { useLocalization } from "../localization-provider";
 import TextActionLabel from "../text-action-label";
@@ -52,7 +52,7 @@ export default function WhatWeDo() {
             aria-pressed={selectedCategory === category.id}
             onClick={(event) => { opener.current = event.currentTarget; setSelectedCategory(category.id); }}
           >
-            <span>{category.label[locale]}</span><ArrowRight size={15} aria-hidden="true" />
+            <span>{category.label[locale]}</span>
           </button>)}
         </div>
       </div>

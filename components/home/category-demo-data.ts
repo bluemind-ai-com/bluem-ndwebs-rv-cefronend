@@ -78,7 +78,7 @@ export const demoCategories: readonly DemoCategory[] = [
   },
   {
     id: "salon",
-    label: { en: "Salons & beauty", ar: "صالونات وتجميل", sv: "Salonger & skönhet" },
+    label: { en: "Salons & beauty", ar: "صالونات وتجميل", sv: "Salonger och skönhet" },
     brand: "MUSE",
     eyebrow: "HAIR · SKIN · WELLBEING",
     title: "A little time, entirely yours.",
@@ -174,7 +174,7 @@ export const demoCategories: readonly DemoCategory[] = [
   },
   {
     id: "hotel",
-    label: { en: "Hotels & stays", ar: "فنادق وإقامات", sv: "Hotell & boenden" },
+    label: { en: "Hotels & stays", ar: "فنادق وإقامات", sv: "Hotell och boenden" },
     brand: "NORTH STAY",
     eyebrow: "SLOW DOWN SOMEWHERE BEAUTIFUL",
     title: "Somewhere to slow down.",
@@ -238,7 +238,7 @@ export const demoCategories: readonly DemoCategory[] = [
   },
   {
     id: "courses",
-    label: { en: "Courses & education", ar: "دورات وتعليم", sv: "Kurser & utbildning" },
+    label: { en: "Courses & education", ar: "دورات وتعليم", sv: "Kurser och utbildning" },
     brand: "FIELD NOTES",
     eyebrow: "LEARN SOMETHING THAT LASTS",
     title: "Make room for a new skill.",
@@ -254,7 +254,7 @@ export const demoCategories: readonly DemoCategory[] = [
   },
   {
     id: "events",
-    label: { en: "Events & tickets", ar: "فعاليات وتذاكر", sv: "Evenemang & biljetter" },
+    label: { en: "Events & tickets", ar: "فعاليات وتذاكر", sv: "Evenemang och biljetter" },
     brand: "OPEN AIR",
     eyebrow: "MUSIC · FOOD · LATE SUMMER",
     title: "Meet us under the open sky.",
@@ -270,7 +270,7 @@ export const demoCategories: readonly DemoCategory[] = [
   },
   {
     id: "nonprofit",
-    label: { en: "Nonprofits & initiatives", ar: "جمعيات ومبادرات", sv: "Föreningar & initiativ" },
+    label: { en: "Nonprofits & initiatives", ar: "جمعيات ومبادرات", sv: "Föreningar och initiativ" },
     brand: "COMMON GROUND",
     eyebrow: "SMALL ACTIONS. SHARED FUTURES.",
     title: "There is room for everyone.",
@@ -286,7 +286,7 @@ export const demoCategories: readonly DemoCategory[] = [
   },
   {
     id: "ai-platform",
-    label: { en: "AI websites & platforms", ar: "مواقع ومنصات ذكاء اصطناعي", sv: "AI-webbplatser & plattformar" },
+    label: { en: "AI websites & platforms", ar: "مواقع ومنصات ذكاء اصطناعي", sv: "AI-webbplatser och plattformar" },
     brand: "ASTER",
     eyebrow: "A CLEARER FIRST DRAFT",
     title: "Space for your ideas.",
