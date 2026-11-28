@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { StarMark } from "../../components/star-mark";
 import buttonStyles from "../../components/home/hero.module.css";
 import pageStyles from "../../components/page-identity.module.css";
-import { carePlans, hostingNotice, priceFor, type Billing, type PlanName } from "./care-data";
+import { carePlans, planDetails, priceFor, type Billing, type PlanName } from "./care-data";
 import CareFaq from "./care-faq";
 import styles from "./care.module.css";
 
@@ -162,17 +162,20 @@ export default function CareSubscriptionDemoFlow() {
       </fieldset>
       <p className={styles.saving}>Annual billing is paid upfront once per year: 10 months of payments for 12 months of service.</p>
       <div className={styles.pricing}>
-        {carePlans.map(item => <article key={item.id} className={`${styles.plan} ${item.popular ? styles.popular : ""}`} aria-labelledby={`care-plan-${item.id}`}>
-          <div className={styles.planTop}><span>{item.id}</span>{item.popular && <span className={styles.badge}><StarMark className={styles.star} />MOST POPULAR</span>}</div>
+        {carePlans.map(item => <article key={item.id} className={`${styles.plan} ${item.recommended ? styles.popular : ""}`} aria-labelledby={`care-plan-${item.id}`}>
+          <div className={styles.planTop}><span>{item.id}</span>{item.recommended && <span className={styles.badge}>Recommended</span>}</div>
           <h3 id={`care-plan-${item.id}`}>{item.name}</h3>
           <p className={styles.description}>{item.description}</p>
-          <div className={styles.priceSlot}><p key={billing} className={styles.price}><strong>{priceFor(item, billing).replace(" SEK", "")}</strong><span>SEK / {billing === "Monthly" ? "month" : "year"}</span></p></div>
+          <div className={styles.priceSlot}><p key={billing} className={styles.price}><strong>{priceFor(item, billing).replace(" SEK", "")}</strong><span>SEK / {billing === "Monthly" ? "month" : "year"} · VAT included</span></p></div>
           {billing === "Yearly" && <p className={styles.formNote}>Pay upfront. Save {(item.monthly * 12 - item.yearly).toLocaleString("sv-SE")} SEK and receive 12 months of coverage.</p>}
           <ul className={styles.featureList}>{item.features.map(feature => <li key={feature}><StarMark className={styles.star} /><span>{feature}</span></li>)}</ul>
-          <button type="button" className={`${buttonClass} ${item.popular ? buttonStyles.primaryCta : ""}`} onClick={() => openPurchaseModal(item.name)}>Choose {item.name}</button>
+          <button type="button" className={`${buttonClass} ${item.recommended ? buttonStyles.primaryCta : ""}`} onClick={() => openPurchaseModal(item.name)}>Choose {item.name.replace("BlueMind ", "")}</button>
         </article>)}
       </div>
-      <div className={styles.planNotes}><p>{hostingNotice}</p><p>Prefer to manage your website yourself? <span>No problem. BlueMind Care is optional.</span></p></div>
+      <details className={styles.planDetails}>
+        <summary>Plan details</summary>
+        <ul>{planDetails.map(detail => <li key={detail}>{detail}</li>)}</ul>
+      </details>
     </section>
 
     <CareFaq>
@@ -225,7 +228,7 @@ export default function CareSubscriptionDemoFlow() {
         {cancelStep === "subscription" && <div className={styles.careReview}>
           <p className={styles.modalEyebrow}>Demo subscription data</p>
           <h2 id="care-cancel-title">Your subscription</h2>
-          <dl><div><dt>Plan</dt><dd>BlueMind Essential</dd></div><div><dt>Price</dt><dd>250 SEK / month</dd></div><div><dt>Status</dt><dd>Active</dd></div><div><dt>Next Renewal</dt><dd>{nextRenewalDate("Monthly")}</dd></div></dl>
+          <dl><div><dt>Plan</dt><dd>{carePlans[0].name}</dd></div><div><dt>Price</dt><dd>{displayPrice(carePlans[0], "Monthly")}</dd></div><div><dt>Status</dt><dd>Active</dd></div><div><dt>Next Renewal</dt><dd>{nextRenewalDate("Monthly")}</dd></div></dl>
           <p className={styles.demoNotice}>Preview data only. No account subscription was loaded.</p>
           <div className={styles.checkoutActions}><button type="button" className={`${buttonClass} ${buttonStyles.primaryCta}`} onClick={() => setCancelStep("reason")}>Cancel Subscription</button></div>
         </div>}

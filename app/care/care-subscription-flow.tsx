@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { StarMark } from "../../components/star-mark";
+import { useLocalization, type Locale } from "../../components/localization-provider";
 import buttonStyles from "../../components/home/hero.module.css";
 import pageStyles from "../../components/page-identity.module.css";
 import {
@@ -13,7 +14,7 @@ import {
   verifyEmailVerificationCode,
   type CareSubscription,
 } from "../lib/api-client";
-import { carePlans, hostingNotice, priceFor, type Billing, type PlanName } from "./care-data";
+import { carePlans, planDetails, priceFor, type Billing, type PlanName } from "./care-data";
 import CareFaq from "./care-faq";
 import styles from "./care.module.css";
 
@@ -72,7 +73,28 @@ function subscriptionStatusText(subscription: CareSubscription) {
   return subscription.status.replace(/_/g, " ");
 }
 
+function priceMeta(billing: Billing, locale: Locale) {
+  if (locale === "ar") return `كرونة سويدية / ${billing === "Monthly" ? "شهر" : "سنة"} · شامل ضريبة القيمة المضافة`;
+  if (locale === "sv") return `SEK / ${billing === "Monthly" ? "månad" : "år"} · Moms ingår`;
+  return `SEK / ${billing === "Monthly" ? "month" : "year"} · VAT included`;
+}
+
+function annualNote(plan: typeof carePlans[number], locale: Locale) {
+  const savings = (plan.monthly * 12 - plan.yearly).toLocaleString(locale === "ar" ? "ar-EG" : locale === "sv" ? "sv-SE" : "en-US");
+  if (locale === "ar") return `تُدفع سنوياً مقدماً. توفّر ${savings} كرونة سويدية وتحصل على 12 شهراً من التغطية.`;
+  if (locale === "sv") return `Betala i förskott. Spara ${savings} SEK och få 12 månaders täckning.`;
+  return `Pay upfront. Save ${savings} SEK and receive 12 months of coverage.`;
+}
+
+function choosePlanLabel(plan: typeof carePlans[number], locale: Locale) {
+  const shortName = plan.name.replace("BlueMind ", "");
+  if (locale === "ar") return `اختر ${shortName}`;
+  if (locale === "sv") return `Välj ${shortName}`;
+  return `Choose ${shortName}`;
+}
+
 export default function CareSubscriptionFlow() {
+  const { locale, translate } = useLocalization();
   const [billing, setBilling] = useState<Billing>("Monthly");
   const [plan, setPlan] = useState<PlanName>("BlueMind Plus");
   const [orderNumber, setOrderNumber] = useState("");
@@ -152,7 +174,6 @@ export default function CareSubscriptionFlow() {
 
   const selectedPlan = useMemo(() => carePlans.find(item => item.name === plan) ?? carePlans[1], [plan]);
   const selectedPrice = priceFor(selectedPlan, billing);
-  const yearlySavings = selectedPlan.monthly * 12 - selectedPlan.yearly;
 
   async function sendCareCode() {
     const email = orderEmail.trim().toLowerCase();
@@ -165,7 +186,7 @@ export default function CareSubscriptionFlow() {
       return;
     }
     setMessage("Sending verification code...");
-    const result = await sendEmailVerificationCode({ email, checkoutAttemptId: attemptId, language: "en" });
+    const result = await sendEmailVerificationCode({ email, checkoutAttemptId: attemptId, language: locale });
     if (!result.success) {
       setMessage(result.error);
       return;
@@ -218,7 +239,7 @@ export default function CareSubscriptionFlow() {
       return;
     }
     setMessage("Sending management verification code...");
-    const result = await sendEmailVerificationCode({ email, checkoutAttemptId: manageAttemptId, language: "en" });
+    const result = await sendEmailVerificationCode({ email, checkoutAttemptId: manageAttemptId, language: locale });
     if (!result.success) {
       setMessage(result.error);
       return;
@@ -279,17 +300,20 @@ export default function CareSubscriptionFlow() {
       <p className={styles.saving}>Annual billing is paid upfront once per year: 10 months of payments for 12 months of service.</p>
       {testMode && <p className={styles.testNotice}>Sandbox Care Test Mode: Stripe will use separate 5 SEK monthly/yearly test prices.</p>}
       <div className={styles.pricing}>
-        {carePlans.map(item => <article key={item.id} className={`${styles.plan} ${item.popular ? styles.popular : ""}`} aria-labelledby={`care-plan-${item.id}`}>
-          <div className={styles.planTop}><span>{item.id}</span>{item.popular && <span className={styles.badge}><StarMark className={styles.star} />MOST POPULAR</span>}</div>
+        {carePlans.map(item => <article key={item.id} className={`${styles.plan} ${item.recommended ? styles.popular : ""}`} aria-labelledby={`care-plan-${item.id}`}>
+          <div className={styles.planTop}><span>{item.id}</span>{item.recommended && <span className={styles.badge}>{translate("Recommended")}</span>}</div>
           <h3 id={`care-plan-${item.id}`}>{item.name}</h3>
-          <p className={styles.description}>{item.description}</p>
-          <div className={styles.priceSlot}><p key={billing} className={styles.price}><strong>{priceFor(item, billing).replace(" SEK", "")}</strong><span>SEK / {billing === "Monthly" ? "month" : "year"}</span></p></div>
-          {billing === "Yearly" && <p className={styles.formNote}>Pay upfront. Save {yearlySavings.toLocaleString("sv-SE")} SEK and receive 12 months of coverage.</p>}
-          <ul className={styles.featureList}>{item.features.map(feature => <li key={feature}><StarMark className={styles.star} /><span>{feature}</span></li>)}</ul>
-          <button type="button" className={`${buttonClass} ${item.popular ? buttonStyles.primaryCta : ""}`} disabled={!interactive} onClick={() => { setPlan(item.name); document.getElementById("care-subscribe")?.scrollIntoView({ behavior: "auto", block: "start" }); }}>Choose {item.name}</button>
+          <p className={styles.description}>{translate(item.description)}</p>
+          <div className={styles.priceSlot}><p key={billing} className={styles.price}><strong>{priceFor(item, billing).replace(" SEK", "")}</strong><span>{priceMeta(billing, locale)}</span></p></div>
+          {billing === "Yearly" && <p className={styles.formNote}>{annualNote(item, locale)}</p>}
+          <ul className={styles.featureList}>{item.features.map(feature => <li key={feature}><StarMark className={styles.star} /><span>{translate(feature)}</span></li>)}</ul>
+          <button type="button" className={`${buttonClass} ${item.recommended ? buttonStyles.primaryCta : ""}`} disabled={!interactive} onClick={() => { setPlan(item.name); document.getElementById("care-subscribe")?.scrollIntoView({ behavior: "auto", block: "start" }); }}>{choosePlanLabel(item, locale)}</button>
         </article>)}
       </div>
-      <div className={styles.planNotes}><p>{hostingNotice}</p><p>Prefer to manage your website yourself? <span>No problem. BlueMind Care is optional.</span></p></div>
+      <details className={styles.planDetails}>
+        <summary>{translate("Plan details")}</summary>
+        <ul>{planDetails.map(detail => <li key={detail}>{translate(detail)}</li>)}</ul>
+      </details>
     </section>
 
     <CareFaq />

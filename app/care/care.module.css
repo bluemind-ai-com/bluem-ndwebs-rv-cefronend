@@ -39,6 +39,14 @@
 .planNotes p { margin: 0; font-size: 12px; line-height: 1.8; color: var(--bluemind-text); }
 .planNotes p + p { margin-top: 18px; font-size: 13px; color: var(--bluemind-text); }
 .planNotes span { color: var(--bluemind-text); }
+.planDetails { margin-top: 24px; border-top: 1px solid var(--bluemind-border); border-bottom: 1px solid var(--bluemind-border); }
+.planDetails summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 14px 0; color: var(--bluemind-text); font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+.planDetails summary::-webkit-details-marker { display: none; }
+.planDetails summary::after { content: "+"; font-size: 20px; font-weight: 400; line-height: 1; }
+.planDetails[open] summary::after { content: "\2212"; }
+.planDetails summary:focus-visible { outline: 2px solid var(--bluemind-blue); outline-offset: 4px; border-radius: 4px; }
+.planDetails ul { display: grid; gap: 10px; margin: 0; padding: 0 0 22px 20px; color: var(--bluemind-text); font-size: 13px; line-height: 1.7; }
+.planDetails li { padding-left: 3px; }
 .faq { margin-top: 56px; padding-top: 30px; border-top: 1px solid var(--bluemind-border); }
 .questions { margin-top: 24px; max-width: 900px; }
 .questions details { border-bottom: 1px solid var(--bluemind-border); }

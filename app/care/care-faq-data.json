@@ -6,7 +6,7 @@
       { "question": "What is included in BlueMind Care?", "answers": [
         { "text": "BlueMind Care helps keep your website maintained, monitored, and running smoothly." },
         { "text": "All plans include website monitoring, backups, technical checks, and support." },
-        { "text": "Care Plus and Care Pro also include a monthly allowance for small website updates." },
+        { "text": "Every plan includes a monthly allowance for website updates: 60 minutes for Essential, 100 minutes for Plus, and 150 minutes for Pro." },
         { "text": "Hosting, domain registration, and paid third-party services are not included unless explicitly stated in your agreement." }
       ] },
       { "question": "Can I cancel my subscription at any time?", "answers": [
@@ -18,9 +18,9 @@
       { "question": "What counts as a small website change?", "answers": [
         { "text": "Small changes are updates to existing website content, such as:" },
         { "items": ["Updating text or contact information.", "Replacing existing images.", "Updating buttons or links.", "Making minor content adjustments.", "Making small layout adjustments within the existing design."] },
-        { "label": "Care Plus:", "text": "Up to 30 minutes of small changes per month." },
-        { "label": "Care Pro:", "text": "Up to 60 minutes of small changes per month." },
-        { "text": "Unused monthly update time does not carry over to the following month." },
+        { "label": "Essential:", "text": "Up to 60 minutes of website updates per month." },
+        { "label": "Plus:", "text": "Up to 100 minutes of website updates per month in total." },
+        { "label": "Pro:", "text": "Up to 150 minutes of website updates per month in total." },
         { "text": "New pages, new features, major redesigns, and custom development are quoted separately." }
       ] },
       { "question": "Are hosting and domain fees included?", "answers": [
@@ -50,7 +50,7 @@
       { "question": "Vad ingår i BlueMind Care?", "answers": [
         { "text": "BlueMind Care hjälper till att underhålla och övervaka din webbplats så att den fungerar smidigt." },
         { "text": "Alla planer omfattar webbplatsövervakning, säkerhetskopior, tekniska kontroller och support." },
-        { "text": "Care Plus och Care Pro inkluderar även tid varje månad för mindre uppdateringar av webbplatsen." },
+        { "text": "Alla planer inkluderar en månatlig uppdateringspott: 60 minuter för Essential, 100 minuter för Plus och 150 minuter för Pro." },
         { "text": "Hosting, domänregistrering och betalda tredjepartstjänster ingår inte om det inte uttryckligen anges i ditt avtal." }
       ] },
       { "question": "Kan jag säga upp min prenumeration när som helst?", "answers": [
@@ -62,9 +62,9 @@
       { "question": "Vad räknas som en mindre ändring av webbplatsen?", "answers": [
         { "text": "Mindre ändringar är uppdateringar av befintligt innehåll på webbplatsen, till exempel:" },
         { "items": ["Uppdatera text eller kontaktuppgifter.", "Byta ut befintliga bilder.", "Uppdatera knappar eller länkar.", "Göra mindre innehållsjusteringar.", "Göra små layoutjusteringar inom den befintliga designen."] },
-        { "label": "Care Plus:", "text": "Upp till 30 minuter med mindre ändringar per månad." },
-        { "label": "Care Pro:", "text": "Upp till 60 minuter med mindre ändringar per månad." },
-        { "text": "Oanvänd uppdateringstid förs inte över till nästa månad." },
+        { "label": "Essential:", "text": "Upp till 60 minuter med webbplatsuppdateringar per månad." },
+        { "label": "Plus:", "text": "Upp till 100 minuter med webbplatsuppdateringar per månad totalt." },
+        { "label": "Pro:", "text": "Upp till 150 minuter med webbplatsuppdateringar per månad totalt." },
         { "text": "Nya sidor, nya funktioner, större omdesign och specialutveckling offereras separat." }
       ] },
       { "question": "Ingår hosting och domänavgifter?", "answers": [
@@ -94,7 +94,7 @@
       { "question": "ماذا تشمل خدمة BlueMind Care؟", "answers": [
         { "text": "تساعد BlueMind Care في صيانة موقعك ومراقبته والحفاظ على عمله بسلاسة." },
         { "text": "تشمل جميع الخطط مراقبة الموقع والنسخ الاحتياطي والفحوصات التقنية والدعم." },
-        { "text": "تشمل خطتا Care Plus وCare Pro أيضاً وقتاً شهرياً مخصصاً للتحديثات الصغيرة للموقع." },
+        { "text": "تشمل كل خطة رصيداً شهرياً لتحديثات الموقع: 60 دقيقة لـ Essential و100 دقيقة لـ Plus و150 دقيقة لـ Pro." },
         { "text": "لا تشمل الخدمة الاستضافة أو تسجيل النطاق أو خدمات الجهات الخارجية المدفوعة إلا إذا نُص على ذلك صراحةً في اتفاقك." }
       ] },
       { "question": "هل يمكنني إلغاء اشتراكي في أي وقت؟", "answers": [
@@ -106,9 +106,9 @@
       { "question": "ما الذي يُعد تغييراً صغيراً في الموقع؟", "answers": [
         { "text": "التغييرات الصغيرة هي تحديثات للمحتوى الموجود في الموقع، مثل:" },
         { "items": ["تحديث النصوص أو معلومات الاتصال.", "استبدال الصور الموجودة.", "تحديث الأزرار أو الروابط.", "إجراء تعديلات طفيفة على المحتوى.", "إجراء تعديلات صغيرة على التخطيط ضمن التصميم الحالي."] },
-        { "label": "Care Plus:", "text": "حتى 30 دقيقة من التغييرات الصغيرة شهرياً." },
-        { "label": "Care Pro:", "text": "حتى 60 دقيقة من التغييرات الصغيرة شهرياً." },
-        { "text": "لا يُرحّل وقت التحديث الشهري غير المستخدم إلى الشهر التالي." },
+        { "label": "Essential:", "text": "حتى 60 دقيقة من تحديثات الموقع شهرياً." },
+        { "label": "Plus:", "text": "حتى 100 دقيقة من تحديثات الموقع شهرياً بالمجموع." },
+        { "label": "Pro:", "text": "حتى 150 دقيقة من تحديثات الموقع شهرياً بالمجموع." },
         { "text": "تُقدّم عروض أسعار منفصلة للصفحات الجديدة والميزات الجديدة وإعادة التصميم الكبيرة والتطوير المخصص." }
       ] },
       { "question": "هل رسوم الاستضافة والنطاق مشمولة؟", "answers": [
