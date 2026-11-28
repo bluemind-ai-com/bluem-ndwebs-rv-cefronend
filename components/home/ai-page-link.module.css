@@ -1,5 +1,7 @@
 .trigger { position: relative; }
-.trigger.trigger { font-size: 16px; font-weight: 500; line-height: 1.25; }
+.trigger.trigger { color: var(--bluemind-heading); font-size: 16px; font-weight: 500; line-height: 1.25; }
+.trigger.trigger:is(:hover, :focus-visible) { color: var(--bluemind-heading); }
 .sizer { visibility: hidden; }
 .label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.label, .label svg { color: inherit; }
 .label svg { flex-shrink: 0; }
