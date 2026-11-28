@@ -96,6 +96,13 @@ body :where(
   [class*="Subheading"],
   [class*="description"],
   [class*="Description"]
+):not(
+  [data-hero-visual],
+  [data-hero-visual] *,
+  [data-demo-site],
+  [data-demo-site] *,
+  [data-preview-container],
+  [data-preview-container] *
 ) {
   color: #2A466E !important;
 }
