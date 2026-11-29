@@ -87,7 +87,7 @@ function backendErrorCode(status: number, value: unknown) {
   const code = typeof value === "object" && value && "error" in value && typeof (value as { error?: unknown }).error === "object" && (value as { error?: { code?: unknown } }).error
     ? (value as { error: { code?: unknown } }).error.code : undefined;
   if (status === 413 || code === "MESSAGE_TOO_LONG" || code === "PAYLOAD_TOO_LARGE" || code === "REQUEST_TOO_LARGE" || code === "CONTEXT_TOO_LONG") return "too_long";
-  if (status === 429 || code === "RATE_LIMITED") return "rate";
+  if (status === 429 || code === "RATE_LIMITED" || code === "VOICE_SESSION_RATE_LIMITED") return "rate";
   if (status === 400 || code === "VALIDATION_ERROR") return "invalid";
   if (status === 401 || status === 403 || status === 404) return "unavailable";
   return "failed";
@@ -446,6 +446,43 @@ export async function proxyConversations(request: NextRequest, path = "") {
       ? (data as { items: unknown[] }).items.map(item => ({ ...(item as object), id: (item as { conversationId?: unknown }).conversationId, backendId: (item as { conversationId?: unknown }).conversationId }))
       : [] };
   const result = NextResponse.json(payload, { headers: { "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" } });
+  return appendCookies(result, auth.cookies);
+}
+
+export async function proxyVoiceSession(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  const requestOrigin = new URL(request.url).origin;
+  if (request.method !== "POST") return error(405, "invalid");
+  if (!origin || (secure ? !ALLOWED_SITES.has(origin) : origin !== requestOrigin)) return error(403, "invalid");
+  if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") return error(415, "invalid");
+
+  const signal = AbortSignal.timeout(15000);
+  const auth = await backendAuth(request, signal).catch(() => null);
+  if (!auth) return error(503, "unavailable");
+
+  const body = await request.json().catch(() => null) as { locale?: unknown } | null;
+  const locale = body?.locale === "ar" || body?.locale === "sv" ? body.locale : "en";
+  const response = await fetch(`${BACKEND}/chat/voice/session`, {
+    method: "POST", redirect: "error", cache: "no-store", signal,
+    headers: { Authorization: `Bearer ${auth.access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ locale }),
+  }).catch(() => null);
+  if (!response) return appendCookies(error(503, "unavailable"), auth.cookies);
+  if (!response.ok) {
+    const value = await response.json().catch(() => null);
+    return appendCookies(responseError(response.status, value), auth.cookies);
+  }
+  const value = await response.json().catch(() => null) as { data?: Record<string, unknown> } | null;
+  const session = value?.data;
+  if (!session || typeof session.token !== "string" || typeof session.expiresAt !== "number") {
+    return appendCookies(error(502, "unavailable"), auth.cookies);
+  }
+  const result = NextResponse.json({
+    token: session.token,
+    expiresAt: session.expiresAt,
+    language: session.language,
+    model: session.model,
+  }, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   return appendCookies(result, auth.cookies);
 }
 

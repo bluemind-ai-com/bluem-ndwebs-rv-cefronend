@@ -26,20 +26,25 @@ type RunningReply = {
   conversationId: string; controller: AbortController; assistantId: string; replaced?: Message;
   timeout?: number; thinkingTimer?: number; networkDone: boolean; visible: string;
 };
-type SpeechRecognitionResult = { isFinal: boolean; 0: { transcript: string } };
-type SpeechRecognitionResultEvent = Event & { resultIndex: number; results: ArrayLike<SpeechRecognitionResult> };
-type SpeechRecognitionErrorEvent = Event & { error?: string };
-type SpeechRecognitionLike = {
-  lang: string; continuous: boolean; interimResults: boolean; maxAlternatives: number;
-  onstart: (() => void) | null; onresult: ((event: SpeechRecognitionResultEvent) => void) | null;
-  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null; onend: (() => void) | null;
-  start: () => void; stop: () => void; abort: () => void;
+type VoiceStatus = "idle" | "connecting" | "recording" | "finalizing";
+type VoiceSegment = { id: string; text: string; partial: boolean };
+type VoiceConnection = {
+  epoch: number;
+  peer: RTCPeerConnection;
+  channel: RTCDataChannel;
+  stream: MediaStream;
+  audioContext?: AudioContext;
+  analyser?: AnalyserNode;
+  waveformFrame?: number;
+  itemId?: string;
+  finalizing: boolean;
+  finish?: (ok: boolean) => void;
 };
-type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
-function speechRecognitionConstructor() {
-  const browserWindow = window as Window & { SpeechRecognition?: SpeechRecognitionConstructor; webkitSpeechRecognition?: SpeechRecognitionConstructor };
-  return browserWindow.SpeechRecognition || browserWindow.webkitSpeechRecognition || null;
+function joinVoiceSegments(base: string, segments: VoiceSegment[]) {
+  const transcript = segments.map(segment => segment.text).join("").trim();
+  if (!transcript) return base;
+  return `${base}${base && !/\s$/.test(base) ? " " : ""}${transcript}`;
 }
 const TEST_SITE = process.env.NEXT_PUBLIC_TEST_SITE === "true" || (typeof window !== "undefined" && (window.location.hostname.includes("-git-test-") || window.location.hostname.endsWith(".test.bluemindwebservice.com")));
 const TEST_STORAGE_KEY = "bluemind-test-ai-conversations";
@@ -195,11 +200,19 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const fileRead = useRef<AbortController | null>(null);
   const imagePicker = useRef<HTMLInputElement>(null);
   const documentPicker = useRef<HTMLInputElement>(null);
-  const speechRecognition = useRef<SpeechRecognitionLike | null>(null);
   const voiceBase = useRef("");
-  const voiceFinal = useRef("");
   const voiceLastDraft = useRef("");
-  const [voiceListening, setVoiceListening] = useState(false);
+  const voiceSegmentsRef = useRef<VoiceSegment[]>([]);
+  const voiceConnection = useRef<VoiceConnection | null>(null);
+  const voiceEpoch = useRef(0);
+  const voiceStopRequested = useRef(false);
+  const voiceSendLock = useRef(false);
+  const voiceFinalPromise = useRef<Promise<boolean> | null>(null);
+  const voiceFinalizeTimer = useRef<number | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>("idle");
+  const [voiceSegments, setVoiceSegments] = useState<VoiceSegment[]>([]);
+  const [voiceLevels, setVoiceLevels] = useState<number[]>([0, 0, 0, 0, 0, 0, 0]);
+  const [voiceCanResume, setVoiceCanResume] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [animatedId, setAnimatedId] = useState<string | null>(null);
@@ -220,7 +233,6 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const attachmentArea = useRef<HTMLDivElement>(null);
   const attachmentTrigger = useRef<HTMLButtonElement>(null);
   const attachmentMenu = useRef<HTMLDivElement>(null);
-  const voiceCanceling = useRef(false);
   const menuId = useId();
   const closeSiteMenu = useCallback(() => setSiteMenuOpen(false), []);
 
@@ -241,80 +253,273 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     if (userMessageFlightTimer.current !== null) window.clearTimeout(userMessageFlightTimer.current);
   }, []);
 
-  function cancelDictation() {
-    voiceCanceling.current = true;
-    const recognition = speechRecognition.current;
-    speechRecognition.current = null;
-    try { recognition?.abort(); } catch { /* The browser may already have ended recognition. */ }
-    setVoiceListening(false);
-    setVoiceError("");
-    setDraft(voiceBase.current);
-    voiceFinal.current = "";
-    voiceLastDraft.current = voiceBase.current;
+  function voiceMessage(key: "connecting" | "recording" | "finalizing" | "noDevice" | "unavailable" | "offline" | "service" | "noSpeech" | "clear" | "resume") {
+    const messages = {
+      connecting: copy.voiceConnecting,
+      recording: copy.voiceRecording,
+      finalizing: copy.voiceFinalizing,
+      noDevice: copy.voiceNoDevice,
+      unavailable: copy.voiceUnavailable,
+      offline: copy.voiceOffline,
+      service: copy.voiceService,
+      noSpeech: copy.voiceNoSpeech,
+      clear: copy.clearDictation,
+      resume: copy.resumeDictation,
+    };
+    return messages[key] || copy.listening;
+  }
+
+  function clearVoiceTimer() {
+    if (voiceFinalizeTimer.current !== null) {
+      window.clearTimeout(voiceFinalizeTimer.current);
+      voiceFinalizeTimer.current = null;
+    }
+  }
+
+  function stopVoiceResources(connection: VoiceConnection | null) {
+    if (!connection) return;
+    if (connection.waveformFrame !== undefined) window.cancelAnimationFrame(connection.waveformFrame);
+    connection.stream.getTracks().forEach(track => track.stop());
+    connection.audioContext?.close().catch(() => {});
+    try { connection.peer.close(); } catch { /* The peer may already be closed. */ }
+    setVoiceLevels([0, 0, 0, 0, 0, 0, 0]);
+  }
+
+  function finishVoiceSession(ok: boolean) {
+    clearVoiceTimer();
+    const connection = voiceConnection.current;
+    voiceConnection.current = null;
+    const nextDraft = joinVoiceSegments(voiceBase.current, voiceSegmentsRef.current);
+    voiceBase.current = nextDraft;
+    voiceLastDraft.current = nextDraft;
+    voiceSegmentsRef.current = [];
+    setVoiceSegments([]);
+    setDraft(nextDraft);
+    setVoiceStatus("idle");
+    setVoiceCanResume(Boolean(nextDraft.trim()));
+    stopVoiceResources(connection);
+    const finish = connection?.finish;
+    if (connection) connection.finish = undefined;
+    voiceFinalPromise.current = null;
+    finish?.(ok);
+  }
+
+  function voiceErrorMessage(error: unknown) {
+    if (!navigator.onLine) return voiceMessage("offline");
+    if (error instanceof DOMException) {
+      if (error.name === "NotAllowedError" || error.name === "SecurityError") return copy.voiceDenied;
+      if (error.name === "NotFoundError") return voiceMessage("noDevice");
+      if (error.name === "NotReadableError" || error.name === "AbortError") return voiceMessage("unavailable");
+    }
+    if (error instanceof Error && error.message === "no-device") return voiceMessage("noDevice");
+    if (error instanceof Error && error.message === "offline") return voiceMessage("offline");
+    if (error instanceof Error && error.message === "service") return voiceMessage("service");
+    return voiceMessage("service");
+  }
+
+  function updateVoiceSegment(id: string, text: string, partial: boolean) {
+    if (!id || !text) return;
+    const current = voiceSegmentsRef.current;
+    const index = current.findIndex(segment => segment.id === id);
+    const next = [...current];
+    if (index < 0) next.push({ id, text, partial });
+    else next[index] = { ...next[index], text, partial };
+    voiceSegmentsRef.current = next;
+    setVoiceSegments(next);
+    const nextDraft = joinVoiceSegments(voiceBase.current, next);
+    voiceLastDraft.current = nextDraft;
+    setDraft(nextDraft);
+  }
+
+  function startWaveform(connection: VoiceConnection) {
+    if (!connection.analyser) return;
+    const values = new Uint8Array(connection.analyser.fftSize);
+    const tick = () => {
+      if (voiceConnection.current !== connection || !connection.analyser) return;
+      connection.analyser.getByteTimeDomainData(values);
+      const rms = Math.sqrt(values.reduce((sum, value) => sum + ((value - 128) / 128) ** 2, 0) / values.length);
+      const level = Math.min(1, Math.max(0, rms * 3.2));
+      const next = Array.from({ length: 7 }, (_, index) => Math.min(1, level * (0.62 + ((index % 3) * 0.16))));
+      setVoiceLevels(next);
+      connection.waveformFrame = window.requestAnimationFrame(tick);
+    };
+    connection.waveformFrame = window.requestAnimationFrame(tick);
+  }
+
+  function commitVoiceAudio(connection: VoiceConnection) {
+    if (!connection.finalizing) {
+      connection.finalizing = true;
+      setVoiceStatus("finalizing");
+      connection.stream.getTracks().forEach(track => track.stop());
+      if (connection.waveformFrame !== undefined) window.cancelAnimationFrame(connection.waveformFrame);
+      setVoiceLevels([0, 0, 0, 0, 0, 0, 0]);
+    }
+    if (connection.channel.readyState !== "open") {
+      finishVoiceSession(false);
+      setVoiceError(voiceMessage("service"));
+      return;
+    }
+    try {
+      connection.channel.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
+    } catch {
+      finishVoiceSession(false);
+      setVoiceError(voiceMessage("service"));
+      return;
+    }
+    clearVoiceTimer();
+    voiceFinalizeTimer.current = window.setTimeout(() => {
+      finishVoiceSession(false);
+      setVoiceError(voiceMessage("service"));
+    }, 7000);
   }
 
   function stopDictation() {
-    const recognition = speechRecognition.current;
-    if (!recognition) return;
-    voiceCanceling.current = false;
-    setVoiceListening(false);
-    try { recognition.stop(); } catch { /* The browser may already have stopped recognition. */ }
+    if (voiceFinalPromise.current) return voiceFinalPromise.current;
+    const connection = voiceConnection.current;
+    voiceStopRequested.current = true;
+    if (!connection) {
+      setVoiceStatus("finalizing");
+      return Promise.resolve(false);
+    }
+    const promise = new Promise<boolean>(resolve => { connection.finish = resolve; });
+    voiceFinalPromise.current = promise;
+    commitVoiceAudio(connection);
+    return promise;
   }
 
-  function startDictation() {
-    if (speechRecognition.current) return;
-    const Recognition = speechRecognitionConstructor();
-    if (!Recognition) { setVoiceError(copy.voiceUnsupported); return; }
+  function cancelDictation() {
+    voiceEpoch.current += 1;
+    voiceStopRequested.current = false;
+    clearVoiceTimer();
+    const base = voiceBase.current;
+    const connection = voiceConnection.current;
+    voiceConnection.current = null;
+    stopVoiceResources(connection);
+    voiceFinalPromise.current = null;
+    voiceSegmentsRef.current = [];
+    setVoiceSegments([]);
+    setVoiceStatus("idle");
+    setVoiceCanResume(Boolean(base.trim()));
     setVoiceError("");
-    voiceCanceling.current = false;
-    voiceBase.current = draft;
-    voiceFinal.current = "";
-    voiceLastDraft.current = draft;
-    let recognition: SpeechRecognitionLike;
-    try { recognition = new Recognition(); } catch { setVoiceError(copy.voiceUnsupported); return; }
-    recognition.lang = locale === "ar" ? "ar-SA" : locale === "sv" ? "sv-SE" : "en-US";
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
-    recognition.onstart = () => setVoiceListening(true);
-    recognition.onresult = event => {
-      let interim = "";
-      for (let index = event.resultIndex; index < event.results.length; index++) {
-        const result = event.results[index];
-        const transcript = result[0]?.transcript ?? "";
-        if (result.isFinal) voiceFinal.current += transcript;
-        else interim += transcript;
-      }
-      const transcript = `${voiceFinal.current}${interim}`.trim();
-      const base = voiceBase.current;
-      const separator = base && transcript && !/\s$/.test(base) ? " " : "";
-      const nextDraft = `${base}${separator}${transcript}`;
-      voiceLastDraft.current = nextDraft;
-      setDraft(nextDraft);
-    };
-    recognition.onerror = event => {
-      if (!voiceCanceling.current) {
-        setVoiceError(event.error === "not-allowed" || event.error === "service-not-allowed" ? copy.voiceDenied : event.error === "no-speech" ? copy.voiceNoSpeech : copy.voiceUnsupported);
-        setVoiceListening(false);
-      }
-      if (speechRecognition.current === recognition) speechRecognition.current = null;
-    };
-    recognition.onend = () => {
-      if (speechRecognition.current === recognition) speechRecognition.current = null;
-      setVoiceListening(false);
-      voiceCanceling.current = false;
-    };
-    speechRecognition.current = recognition;
-    try { recognition.start(); } catch {
-      speechRecognition.current = null;
-      setVoiceListening(false);
+    setDraft(base);
+    voiceLastDraft.current = base;
+  }
+
+  function clearDictationText() {
+    if (voiceStatus !== "idle") cancelDictation();
+    voiceEpoch.current += 1;
+    voiceBase.current = "";
+    voiceLastDraft.current = "";
+    voiceSegmentsRef.current = [];
+    setVoiceSegments([]);
+    setVoiceCanResume(false);
+    setDraft("");
+    setVoiceError("");
+    setComposerError("");
+    input.current?.focus();
+  }
+
+  async function startDictation() {
+    if (voiceConnection.current || voiceStatus === "connecting" || voiceStatus === "finalizing") return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === "undefined") {
       setVoiceError(copy.voiceUnsupported);
+      return;
+    }
+    const epoch = ++voiceEpoch.current;
+    voiceStopRequested.current = false;
+    voiceBase.current = draft;
+    voiceLastDraft.current = draft;
+    voiceSegmentsRef.current = [];
+    setVoiceSegments([]);
+    setVoiceError("");
+    setVoiceCanResume(true);
+    setVoiceStatus("connecting");
+    let stream: MediaStream | null = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (epoch !== voiceEpoch.current) { stream.getTracks().forEach(track => track.stop()); return; }
+      const response = await fetch("/api/ai/voice/session", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ locale })
+      });
+      if (!response.ok) {
+        const value = await response.json().catch(() => null) as { code?: string } | null;
+        throw new Error(value?.code === "rate" ? "service" : "service");
+      }
+      const session = await response.json() as { token?: string };
+      if (!session.token) throw new Error("service");
+      const peer = new RTCPeerConnection();
+      const channel = peer.createDataChannel("oai-events");
+      const connection: VoiceConnection = { epoch, peer, channel, stream, finalizing: false };
+      voiceConnection.current = connection;
+      clearVoiceTimer();
+      voiceFinalizeTimer.current = window.setTimeout(() => {
+        if (voiceConnection.current !== connection) return;
+        finishVoiceSession(false);
+        setVoiceError(voiceMessage("service"));
+      }, 15000);
+      const audioContext = new AudioContext();
+      await audioContext.resume().catch(() => {});
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.78;
+      audioContext.createMediaStreamSource(stream).connect(analyser);
+      connection.audioContext = audioContext;
+      connection.analyser = analyser;
+      peer.addTrack(stream.getAudioTracks()[0], stream);
+      channel.onmessage = event => {
+        if (voiceConnection.current !== connection || connection.epoch !== voiceEpoch.current) return;
+        let value: { type?: string; item_id?: string; delta?: string; transcript?: string; error?: { code?: string; message?: string } };
+        try { value = JSON.parse(event.data as string); } catch { return; }
+        if (value.type === "conversation.item.input_audio_transcription.delta" && value.item_id && typeof value.delta === "string") {
+          updateVoiceSegment(value.item_id, `${voiceSegmentsRef.current.find(segment => segment.id === value.item_id)?.text || ""}${value.delta}`, true);
+        } else if (value.type === "conversation.item.input_audio_transcription.completed" && value.item_id && typeof value.transcript === "string") {
+          updateVoiceSegment(value.item_id, value.transcript, false);
+          if (connection.finalizing) finishVoiceSession(true);
+        } else if (value.type === "conversation.item.input_audio_transcription.failed" || value.type === "error") {
+          const errorCode = value.error?.code || "";
+          finishVoiceSession(false);
+          setVoiceError(/empty|no[_-]?speech/i.test(errorCode) ? voiceMessage("noSpeech") : voiceMessage("service"));
+        } else if (value.type === "input_audio_buffer.committed") {
+          connection.itemId = value.item_id;
+        }
+      };
+      channel.onopen = () => {
+        if (voiceConnection.current !== connection) return;
+        clearVoiceTimer();
+        if (voiceStopRequested.current) commitVoiceAudio(connection);
+        else { setVoiceStatus("recording"); startWaveform(connection); }
+      };
+      peer.onconnectionstatechange = () => {
+        if (voiceConnection.current !== connection) return;
+        if (["failed", "disconnected", "closed"].includes(peer.connectionState) && !connection.finalizing) {
+          finishVoiceSession(false);
+          setVoiceError(voiceMessage("service"));
+        }
+      };
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      const answer = await fetch("https://api.openai.com/v1/realtime/calls", {
+        method: "POST", headers: { Authorization: `Bearer ${session.token}`, "Content-Type": "application/sdp" }, body: offer.sdp
+      });
+      if (!answer.ok) throw new Error("service");
+      await peer.setRemoteDescription({ type: "answer", sdp: await answer.text() });
+    } catch (error) {
+      clearVoiceTimer();
+      if (voiceConnection.current?.epoch === epoch) {
+        const connection = voiceConnection.current;
+        voiceConnection.current = null;
+        stopVoiceResources(connection);
+      } else stream?.getTracks().forEach(track => track.stop());
+      setVoiceStatus("idle");
+      setVoiceError(voiceErrorMessage(error));
     }
   }
 
   function toggleDictation() {
-    if (voiceListening) stopDictation();
-    else startDictation();
+    if (voiceStatus === "recording" || voiceStatus === "connecting") void stopDictation();
+    else if (voiceStatus === "finalizing") return;
+    else void startDictation();
   }
 
   useEffect(() => {
@@ -564,8 +769,10 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     window.clearTimeout(running?.thinkingTimer);
     running?.controller.abort();
     fileRead.current?.abort();
-    try { speechRecognition.current?.abort(); } catch { /* Recognition is already closed. */ }
-    speechRecognition.current = null;
+    voiceEpoch.current += 1;
+    clearVoiceTimer();
+    stopVoiceResources(voiceConnection.current);
+    voiceConnection.current = null;
     clearDrawerCloseTimer();
   }, []);
 
@@ -788,14 +995,27 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     }
   }
 
-  function send() {
-    const text = draft.trim();
+  async function send() {
+    const wasVoiceActive = voiceStatus !== "idle";
+    if (wasVoiceActive) {
+      if (voiceSendLock.current) return;
+      voiceSendLock.current = true;
+      const finalized = await stopDictation();
+      voiceSendLock.current = false;
+      if (!finalized) return;
+    }
+    const text = (wasVoiceActive ? voiceLastDraft.current : draft).trim();
     if (!text && !files.length) return;
     if (text.length > AI_LIMITS.messageChars) {
       setComposerError(copy.errors.too_long);
       return;
     }
-    if (request.current || fileRead.current || voiceListening) return;
+    // `voiceStatus` belongs to the render in which send() started. When send
+    // waits for the final transcription event, that closure can still contain
+    // "recording" even though finishVoiceSession() has already settled the
+    // voice connection. The successful voice path has already finalized the
+    // session, so do not reject the same send because of that stale snapshot.
+    if (request.current || fileRead.current || (!wasVoiceActive && voiceStatus !== "idle")) return;
     const origin = files.length
       ? (draftAttachmentPreview.current?.querySelector("img")?.getBoundingClientRect() ?? composer.current?.getBoundingClientRect() ?? null)
       : (input.current || composer.current)?.getBoundingClientRect() ?? null;
@@ -995,7 +1215,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         </div>
         <div className={styles.composerWrap}>
         {files.length > 0 && <div ref={draftAttachmentPreview} className={styles.attachmentTray} data-draft-preview="true"><AttachmentList files={files} onRemove={id => setFiles(current => current.filter(file => file.id !== id))} onOpen={setViewing} /></div>}
-        <form ref={composer} className={styles.composer} data-voice-listening={voiceListening || undefined} onSubmit={event => { event.preventDefault(); send(); }}>
+        <form ref={composer} className={styles.composer} data-voice-status={voiceStatus !== "idle" ? voiceStatus : undefined} onSubmit={event => { event.preventDefault(); void send(); }}>
           <input ref={imagePicker} type="file" accept={imageAccept} multiple hidden aria-label={copy.addImage} onChange={event => { void selectFiles(event.target.files); event.target.value = ""; }} />
           <input ref={documentPicker} type="file" accept={documentAccept} multiple hidden aria-label={copy.addFile} onChange={event => { void selectFiles(event.target.files); event.target.value = ""; }} />
           <div className={styles.attachmentArea} ref={attachmentArea}>
@@ -1005,23 +1225,36 @@ export default function ChatWorkspace({ available, embedded = false, account = f
               <button role="menuitem" type="button" disabled={preparing !== null} onClick={() => { setAttachmentsOpen(false); documentPicker.current?.click(); }}><File size={18} />{copy.addFile}</button>
             </div>}
           </div>
-          <textarea ref={input} className={styles.input} rows={1} aria-label={copy.message} placeholder={copy.placeholder} value={draft}
+          <div className={styles.inputShell} data-voice-active={voiceStatus !== "idle" || undefined}>
+            {voiceStatus !== "idle" && <div className={styles.inputOverlay} aria-hidden="true">
+              <span>{voiceBase.current}</span>{voiceSegments.map(segment => <span key={segment.id} className={segment.partial ? styles.voiceSegmentPartial : styles.voiceSegmentFinal}>{segment.text}</span>)}
+            </div>}
+            <textarea ref={input} className={styles.input} rows={1} aria-label={copy.message} placeholder={copy.placeholder} value={draft}
             maxLength={AI_LIMITS.messageChars}
-            onChange={event => { if (voiceListening && event.target.value !== voiceLastDraft.current) { voiceBase.current = event.target.value; voiceFinal.current = ""; voiceLastDraft.current = event.target.value; } setVoiceError(""); setComposerError(""); setDraft(event.target.value); }} onKeyDown={event => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); }
+            onChange={event => { if (voiceStatus !== "idle") { voiceBase.current = event.target.value; voiceSegmentsRef.current = []; setVoiceSegments([]); voiceLastDraft.current = event.target.value; } setVoiceError(""); setComposerError(""); setDraft(event.target.value); }} onKeyDown={event => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
             }} />
-          <button className={styles.voiceControl} data-listening={voiceListening || undefined} type="button" aria-label={voiceListening ? copy.stopDictation : copy.startDictation} title={voiceListening ? copy.stopDictation : copy.startDictation} aria-pressed={voiceListening} onClick={toggleDictation}>
-            {voiceListening ? <MicOff size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
+          </div>
+          <button className={styles.voiceControl} data-listening={voiceStatus === "recording" || undefined} type="button" disabled={voiceStatus === "finalizing"} aria-label={voiceStatus === "recording" ? copy.stopDictation : voiceCanResume ? (copy.resumeDictation || copy.startDictation) : copy.startDictation} title={voiceStatus === "recording" ? copy.stopDictation : voiceCanResume ? (copy.resumeDictation || copy.startDictation) : copy.startDictation} aria-pressed={voiceStatus === "recording"} onClick={toggleDictation}>
+            {voiceStatus === "recording" ? <MicOff size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
           </button>
           {pendingId !== null
             ? <button key="stop" className={styles.primarySend} type="button" onClick={stopReply} aria-label={copy.stopResponse} title={copy.stopResponse}><Square size={16} fill="currentColor" aria-hidden="true" /></button>
-            : <button key="send" className={styles.primarySend} type="submit" disabled={(!draft.trim() && !files.length) || preparing !== null || voiceListening} aria-label={copy.sendMessage} title={copy.sendMessage}><ArrowUp size={21} aria-hidden="true" /></button>}
+            : <button key="send" className={styles.primarySend} type="submit" disabled={(!draft.trim() && !files.length) || preparing !== null || voiceStatus === "connecting" || voiceStatus === "finalizing"} aria-label={copy.sendMessage} title={copy.sendMessage}><ArrowUp size={21} aria-hidden="true" /></button>}
         </form>
         </div>
         {preparing !== null && <div className={styles.fileStatus} role="status">{copy.preparing}: {preparing}% <button type="button" onClick={() => { fileRead.current?.abort(); fileRead.current = null; setPreparing(null); }}>{copy.cancel}</button></div>}
         {fileError && <div className={styles.fileStatus} role="alert">{fileError}</div>}
         {composerError && <div className={styles.fileStatus} role="alert">{composerError}</div>}
-        {voiceListening && <div className={styles.voiceStatus} role="status" aria-live="polite"><span className={styles.voicePulse} aria-hidden="true" />{copy.listening}<button type="button" onClick={cancelDictation}>{copy.cancelDictation}</button></div>}
+        {voiceStatus !== "idle" && <div className={styles.voiceStatus} role="status" aria-live="polite">
+          <span className={styles.voiceWaveform} aria-hidden="true">{voiceLevels.map((level, index) => <i key={index} style={{ transform: `scaleY(${Math.max(.18, level)})` }} />)}</span>
+          <span>{voiceStatus === "connecting" ? voiceMessage("connecting") : voiceStatus === "finalizing" ? voiceMessage("finalizing") : voiceMessage("recording")}</span>
+          {voiceStatus === "recording" && <button type="button" onClick={() => { void stopDictation(); }}>{copy.stopDictation}</button>}
+          {voiceStatus !== "finalizing" && <button type="button" onClick={cancelDictation}>{copy.cancelDictation}</button>}
+        </div>}
+        {voiceCanResume && voiceStatus === "idle" && <div className={styles.voiceStatus} role="status" aria-live="polite">
+          <span>{copy.voiceReady || copy.voiceNoSpeech}</span><button type="button" onClick={() => { void startDictation(); }}>{copy.resumeDictation || copy.startDictation}</button><button type="button" onClick={clearDictationText}>{copy.clearDictation || copy.cancelDictation}</button>
+        </div>}
         {voiceError && <div className={styles.voiceStatus} role="alert">{voiceError}</div>}
         {!TEST_SITE && !publicAskAi && <p className={styles.status} role="status">{available ? copy.availableStatus : copy.unavailableStatus}</p>}
       </div>
