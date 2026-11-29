@@ -5,14 +5,16 @@ import { ArrowUpRight } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { useLocalization } from "../localization-provider";
 import TextActionLabel from "../text-action-label";
-import { AiComingSoonLink } from "../ai-coming-soon";
+import { AiComingSoonLink, ComingSoonLink } from "../ai-coming-soon";
 import { whatWeBuildCopy } from "./what-we-build-copy";
 import BlueMindAiDemo from "./bluemind-ai-demo";
 import CategoryDemoViewer from "./category-demo";
 import { demoCategories, type DemoCategoryId } from "./category-demo-data";
 import styles from "./what-we-do.module.css";
 
-const titles = { en: "What We Do", ar: "شو منعمل؟", sv: "Vad vi gör" } as const;
+const titles = { en: "What We Do", ar: "Ø´Ùˆ Ù…Ù†Ø¹Ù…Ù„ØŸ", sv: "Vad vi gÃ¶r" } as const;
+const subtitles = { en: "We build websites for your business.", ar: "Ù†Ø¨Ù†ÙŠ Ù…ÙˆØ§Ù‚Ø¹ Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠØ© Ù„Ø´Ø±ÙƒØªÙƒ.", sv: "Vi bygger webbplatser fÃ¶r ditt fÃ¶retag." } as const;
+const introCtas = { en: "Get started today", ar: "Ø§Ø¨Ø¯Ø£ Ø§Ù„ÙŠÙˆÙ…", sv: "Kom igÃ¥ng idag" } as const;
 const exampleTitles = { en: "Website Examples", ar: "\u0623\u0645\u062b\u0644\u0629 \u0645\u0648\u0627\u0642\u0639", sv: "Exempel p\u00e5 webbplatser" } as const;
 
 export default function WhatWeDo() {
@@ -27,16 +29,14 @@ export default function WhatWeDo() {
 
   return <section className={styles.section} data-what-we-do data-no-translate dir={locale === "ar" ? "rtl" : "ltr"} aria-labelledby="what-we-do-title">
     <div className={styles.inner}>
-      <h2 id="what-we-do-title" className={styles.title}>{titles[locale]}</h2>
-      <div className={styles.folioDevices} data-folio-devices dir="ltr" aria-label="Folio Books responsive website previews">
-        <div className={`${styles.folioDevice} ${styles.folioDesktop}`} data-folio-device="desktop">
-          <Image src="/images/folio-books/folio-desktop.webp" alt={text.desktop} width={1280} height={882} sizes="(max-width: 620px) 54vw, 470px" />
+      <div className={styles.intro}>
+        <div className={styles.introCopy}>
+          <h2 id="what-we-do-title" className={styles.title}>{titles[locale]}</h2>
+          <p className={styles.subtitle}>{subtitles[locale]}</p>
+          <ComingSoonLink href="/quote" kind="pricing" className={styles.introCta}><TextActionLabel light underline={false}>{introCtas[locale]}</TextActionLabel></ComingSoonLink>
         </div>
-        <div className={`${styles.folioDevice} ${styles.folioTablet}`} data-folio-device="tablet">
-          <Image src="/images/folio-books/folio-tablet.webp" alt={text.tablet} width={1100} height={769} sizes="(max-width: 620px) 34vw, 350px" />
-        </div>
-        <div className={`${styles.folioDevice} ${styles.folioPhone}`} data-folio-device="phone">
-          <Image src="/images/folio-books/folio-phone.webp" alt={text.phone} width={640} height={1296} sizes="(max-width: 620px) 16vw, 140px" />
+        <div className={styles.folioArtwork} data-folio-devices dir="ltr">
+          <Image src="/images/folio-books/folio-books-devices.webp" alt={text.desktop} width={1536} height={1024} sizes="(max-width: 620px) calc(100vw - 40px), 650px" priority />
         </div>
       </div>
       <div className={styles.examplesCard} data-demo-examples>
@@ -67,3 +67,4 @@ export default function WhatWeDo() {
     {selectedCategory && <CategoryDemoViewer category={selectedCategory} onClose={closeDemo} />}
   </section>;
 }
+
