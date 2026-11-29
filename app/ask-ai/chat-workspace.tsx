@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Camera, File, Home, ImageIcon, Menu, MessageCircle, MessageSquare, PanelLeftClose, PanelLeftOpen, Plus, Settings, Sparkles, Square, SquarePen, X } from "lucide-react";
+import { ArrowRight, ArrowUp, Camera, File, Home, ImageIcon, Menu, MessageCircle, MessageSquare, PanelLeftClose, PanelLeftOpen, Plus, Settings, Sparkles, Square, SquarePen, X } from "lucide-react";
 import { BlueMindLogo } from "../../components/blue-mind-logo";
 import { AI_LIMITS, boundedContext, type AiErrorCode } from "../lib/ai/contract";
 import { ChatRequestError, requestReply } from "../lib/ai/client";
@@ -13,10 +13,11 @@ import { messageCardText, validateMessageCard, type MessageCardContent } from ".
 import styles from "./chat-workspace.module.css";
 import { AttachmentList, ImageViewer } from "./attachments";
 import { FILE_LIMITS, documentAccept, imageAccept, readAttachment, wireAttachment, type LocalAttachment } from "../lib/ai/attachments";
-import { attachmentErrorMessage, chatCopy } from "./chat-copy";
+import { askAiLandingCopy, attachmentErrorMessage, chatCopy } from "./chat-copy";
 import { useLocalization } from "../../components/localization-provider";
 import LanguageSelector from "../../components/language-selector";
 import SiteMenuOverlay from "../../components/site-menu-overlay";
+import { publicNavigationLabels, publicNavigationLinks } from "../../components/public-navigation";
 
 type Message = { id: string; text: string; role: "user" | "assistant"; complete: boolean; stopped?: boolean; feedback?: Feedback; card?: MessageCardContent; attachments?: LocalAttachment[] };
 type GuidedSource = "what-we-build";
@@ -85,12 +86,14 @@ function serverConversation(value: unknown): Conversation | null {
   return { id, title: typeof (value as { title?: unknown }).title === "string" ? (value as { title: string }).title : "Website idea", messages, ...(source ? { source } : {}) };
 }
 
-function History({ conversations, activeId, compact = false, onSelect, onNew, accountAuthenticated, accountMode = false }: {
+function History({ conversations, activeId, compact = false, onSelect, onNew, accountAuthenticated, accountMode = false, showExplore = false, onNavigate }: {
   conversations: Conversation[]; activeId: string | null; compact?: boolean;
   onSelect: (id: string) => void; onNew: () => void; accountAuthenticated: boolean | null; accountMode?: boolean;
+  showExplore?: boolean; onNavigate?: () => void;
 }) {
   const { locale } = useLocalization();
   const copy = chatCopy[locale];
+  const exploreLabels = publicNavigationLabels[locale];
   function startChat() {
     onNew();
   }
@@ -113,12 +116,23 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
         <MessageSquare size={18} aria-hidden="true" /><span hidden={compact}>{conversation.title}</span>
       </button>)}
     </nav>
+    {showExplore && <nav className={styles.exploreNav} aria-label={copy.exploreTitle}>
+      {!compact && <p className={styles.exploreLabel}>{copy.exploreTitle}</p>}
+      {publicNavigationLinks.map(([href], index) => {
+        if (href === "/ask-ai") return null;
+        return <Link key={href} className={styles.exploreItem} href={href} title={exploreLabels[index]} aria-label={exploreLabels[index]} onClick={onNavigate}>
+          <span hidden={compact}>{exploreLabels[index]}</span><ArrowRight size={16} aria-hidden="true" />
+        </Link>;
+      })}
+    </nav>}
   </>;
 }
 
 export default function ChatWorkspace({ available, embedded = false, account = false, accountFullScreen = false, ambientPage = false }: { available: boolean; embedded?: boolean; account?: boolean; accountFullScreen?: boolean; ambientPage?: boolean }) {
   const { locale } = useLocalization();
   const copy = chatCopy[locale];
+  const publicAskAi = ambientPage && !account && !accountFullScreen;
+  const landingCopy = publicAskAi ? askAiLandingCopy[locale] : copy;
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [testStorageReady, setTestStorageReady] = useState(!TEST_SITE);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -618,7 +632,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         && message.text.length + messageCardText(card).length + 2 <= AI_LIMITS.assistantChars ? { ...message, card } : message) } : conversation));
   }
 
-  const historyProps = { conversations, activeId, onSelect: chooseConversation, onNew: () => chooseConversation(null), accountAuthenticated };
+  const historyProps = { conversations, activeId, onSelect: chooseConversation, onNew: () => chooseConversation(null), accountAuthenticated, showExplore: publicAskAi, onNavigate: publicAskAi ? closeDrawer : undefined };
   const thinkingIndicator = <div key={`thinking-${animatedId}`} className={styles.assistant} role="status" aria-label={copy.thinking}>
     <div className={styles.thinkingIndicator} data-ready={contentArrived && thinkingReply?.ready} aria-hidden="true"><span className={styles.thinkingDot} /></div>
   </div>;
@@ -665,6 +679,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
           <button className={`${styles.iconControl} ${accountFullScreen ? styles.accountMenuButton : styles.mobileMenu}`} type="button" aria-label={siteMenuOpen ? copy.closeSidebar : copy.menu} title={siteMenuOpen ? copy.closeSidebar : copy.menu} aria-expanded={siteMenuOpen} aria-controls="site-navigation-panel" onClick={() => setSiteMenuOpen(open => !open)}><Menu size={21} aria-hidden="true" /></button>
         </> : accountFullScreen ? <>
           <button className={`${styles.iconControl} ${styles.accountMenuButton}`} type="button" aria-label={drawerOpen ? copy.closeSidebar : copy.menu} title={drawerOpen ? copy.closeSidebar : copy.menu} aria-expanded={drawerOpen} aria-controls="ai-chat-history" onClick={drawerOpen ? closeDrawer : openDrawer}><Menu size={21} aria-hidden="true" /></button>
+        </> : publicAskAi ? <>
+          <button className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} onClick={openDrawer}><Menu size={22} /></button>
         </> : <>
           <button className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} onClick={openDrawer}><Menu size={22} /></button>
           <Link href="/" className={styles.iconControl} aria-label={copy.close} title={copy.close} onNavigate={event => {
@@ -675,14 +691,14 @@ export default function ChatWorkspace({ available, embedded = false, account = f
 
       <div className={styles.content}>
         <div className={styles.empty} data-hidden={hasMessages} aria-hidden={hasMessages} inert={hasMessages}>
-          <BlueMindLogo className={styles.brandSymbol} solid priority />
+          {!publicAskAi && <BlueMindLogo className={styles.brandSymbol} solid priority />}
           <h1>BlueMind AI</h1>
-          {TEST_SITE
+          {TEST_SITE && !publicAskAi
             ? <div className={styles.welcomeLineViewport} aria-live="polite">
               <p className={styles.welcomeLine} dir={locale === "ar" ? "rtl" : "ltr"}>{testWelcomeLines[locale][welcomeIndex]}</p>
             </div>
-            : <p>{copy.heading}</p>}
-          {!TEST_SITE && <p className={styles.emptyIntro}>{copy.intro}</p>}
+            : <p>{landingCopy.heading}</p>}
+          {!TEST_SITE && !publicAskAi && <p className={styles.emptyIntro}>{copy.intro}</p>}
         </div>
         <div ref={history} className={styles.messageScroll} data-active={hasMessages} tabIndex={hasMessages ? 0 : -1} aria-label={copy.message}>
           <div ref={messageList} className={styles.messages} role="log" aria-label={copy.conversation} aria-live="polite" aria-relevant="additions text">
@@ -704,7 +720,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       <div className={styles.composerArea}>
         <div className={styles.suggestionReveal} data-hidden={hasMessages} aria-hidden={hasMessages} inert={hasMessages}>
           <div className={styles.suggestionClip}><div className={styles.suggestions}>
-            {copy.suggestions.map(suggestion => <button className={styles.chip} key={suggestion} type="button" onClick={() => { setDraft(suggestion); input.current?.focus(); }}>{suggestion}</button>)}
+            {landingCopy.suggestions.map(suggestion => <button className={styles.chip} key={suggestion} type="button" onClick={() => { setDraft(suggestion); input.current?.focus(); }}>{suggestion}</button>)}
           </div></div>
         </div>
         <div className={styles.composerWrap}>
@@ -734,7 +750,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         </div>
         {preparing !== null && <div className={styles.fileStatus} role="status">{copy.preparing}: {preparing}% <button type="button" onClick={() => { fileRead.current?.abort(); fileRead.current = null; setPreparing(null); }}>{copy.cancel}</button></div>}
         {fileError && <div className={styles.fileStatus} role="alert">{fileError}</div>}
-        {!TEST_SITE && <p className={styles.status} role="status">{available ? copy.availableStatus : copy.unavailableStatus}</p>}
+        {!TEST_SITE && !publicAskAi && <p className={styles.status} role="status">{available ? copy.availableStatus : copy.unavailableStatus}</p>}
       </div>
     </main>
     {TEST_SITE && <SiteMenuOverlay open={siteMenuOpen} onClose={closeSiteMenu} currentPath={accountFullScreen ? "/blue-mind-ai" : "/ask-ai"} titleOverride="BlueMind AI" side={locale === "ar" ? "right" : "left"} />}
