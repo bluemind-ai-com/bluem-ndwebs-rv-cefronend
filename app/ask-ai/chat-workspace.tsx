@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, ArrowUp, File, Home, ImageIcon, Menu, MessageCircle, MessageSquare, Mic, MicOff, PanelLeftClose, PanelLeftOpen, Plus, Settings, Sparkles, Square, SquarePen, X } from "lucide-react";
 import { BlueMindLogo } from "../../components/blue-mind-logo";
 import { AI_LIMITS, boundedContext, type AiErrorCode } from "../lib/ai/contract";
@@ -21,7 +21,7 @@ import { publicNavigationLabels, publicNavigationLinks } from "../../components/
 
 type Message = { id: string; text: string; role: "user" | "assistant"; complete: boolean; stopped?: boolean; feedback?: Feedback; card?: MessageCardContent; attachments?: LocalAttachment[] };
 type GuidedSource = "what-we-build";
-type Conversation = { id: string; title: string; messages: Message[]; source?: GuidedSource; error?: AiErrorCode; retryMessageId?: string };
+type Conversation = { id: string; title: string; messages: Message[]; backendId?: string; source?: GuidedSource; error?: AiErrorCode; retryMessageId?: string };
 type RunningReply = {
   conversationId: string; controller: AbortController; assistantId: string; replaced?: Message;
   timeout?: number; thinkingTimer?: number; networkDone: boolean; visible: string;
@@ -44,6 +44,17 @@ function speechRecognitionConstructor() {
 const TEST_SITE = process.env.NEXT_PUBLIC_TEST_SITE === "true" || (typeof window !== "undefined" && (window.location.hostname.includes("-git-test-") || window.location.hostname.endsWith(".test.bluemindwebservice.com")));
 const TEST_STORAGE_KEY = "bluemind-test-ai-conversations";
 const THINKING_MIN_MS = 2000;
+const USER_MESSAGE_FLIGHT_MS = 420;
+type UserMessageFlight = {
+  id: string;
+  fromX: number;
+  fromY: number;
+  targetX: number;
+  targetY: number;
+  width: number;
+  height: number;
+  phase: "pending" | "moving";
+};
 const testWelcomeLines: Record<"en" | "sv" | "ar", string[]> = {
   en: [
     "How can I help you create your website?",
@@ -83,22 +94,38 @@ function serverConversation(value: unknown): Conversation | null {
   if (!Array.isArray(rawMessages)) return null;
   const messages = rawMessages.flatMap((item, index): Message[] => {
     if (!item || typeof item !== "object") return [];
-    const message = item as { id?: unknown; role?: unknown; content?: unknown; text?: unknown; attachments?: unknown; card?: unknown };
-    const content = typeof message.content === "string" ? message.content : typeof message.text === "string" ? message.text : null;
+    const message = item as { id?: unknown; role?: unknown; content?: unknown; text?: unknown; attachments?: unknown; metadata?: unknown; card?: unknown };
+    const metadata = message.metadata && typeof message.metadata === "object" ? message.metadata as { inputText?: unknown; attachments?: unknown } : null;
+    const contentValue = message.role === "user" && typeof metadata?.inputText === "string" ? metadata.inputText : message.content;
+    const content = typeof contentValue === "string" ? contentValue : typeof message.text === "string" ? message.text : null;
     if ((message.role !== "user" && message.role !== "assistant") || content === null) return [];
-    const attachments = Array.isArray(message.attachments) ? message.attachments.flatMap((file, fileIndex) => {
+    const rawAttachments = Array.isArray(message.attachments) ? message.attachments : Array.isArray(metadata?.attachments) ? metadata.attachments : [];
+    const attachments = rawAttachments.flatMap((file, fileIndex) => {
       if (!file || typeof file !== "object") return [];
-      const value = file as { name?: unknown; type?: unknown; data?: unknown };
-      if (typeof value.name !== "string" || typeof value.type !== "string" || typeof value.data !== "string") return [];
-      return [{ id: typeof message.id === "string" ? `${message.id}-${fileIndex}` : crypto.randomUUID(), name: value.name, type: value.type, data: value.data, size: 0 } as LocalAttachment];
-    }) : [];
+      const value = file as { id?: unknown; name?: unknown; originalName?: unknown; type?: unknown; mimeType?: unknown; data?: unknown; url?: unknown; size?: unknown; sizeBytes?: unknown; width?: unknown; height?: unknown };
+      const name = typeof value.name === "string" ? value.name : typeof value.originalName === "string" ? value.originalName : "image";
+      const type = typeof value.type === "string" ? value.type : typeof value.mimeType === "string" ? value.mimeType : "";
+      const url = typeof value.url === "string" ? value.url : undefined;
+      if (!name || !type || (!url && typeof value.data !== "string")) return [];
+      return [{
+        id: typeof message.id === "string" ? `${message.id}-${fileIndex}` : crypto.randomUUID(),
+        name, type, ...(typeof value.data === "string" ? { data: value.data } : {}),
+        ...(typeof value.id === "string" ? { imageId: value.id } : {}),
+        ...(url ? { url } : {}),
+        size: typeof value.size === "number" ? value.size : typeof value.sizeBytes === "number" ? value.sizeBytes : 0,
+        ...(typeof value.width === "number" ? { width: value.width } : {}),
+        ...(typeof value.height === "number" ? { height: value.height } : {}),
+      } as LocalAttachment];
+    });
     const card = message.role === "assistant" ? validateMessageCard(message.card) : null;
     return [{ id: typeof message.id === "string" ? message.id : crypto.randomUUID(), role: message.role, text: content, complete: true, ...(attachments.length ? { attachments } : {}), ...(card ? { card } : {}) }];
   });
   if (!messages.length) return null;
-  const id = typeof (value as { id?: unknown }).id === "string" ? (value as { id: string }).id : "";
+  const rawId = (value as { id?: unknown; conversationId?: unknown });
+  const id = typeof rawId.id === "string" ? rawId.id : typeof rawId.conversationId === "string" ? rawId.conversationId : "";
   if (!id) return null;
-  return { id, title: typeof (value as { title?: unknown }).title === "string" ? (value as { title: string }).title : "Website idea", messages, ...(source ? { source } : {}) };
+  const backendId = id && /^[0-9a-fA-F]{24}$/.test(id) ? id : undefined;
+  return { id, ...(backendId ? { backendId } : {}), title: typeof (value as { title?: unknown }).title === "string" ? (value as { title: string }).title : "Website idea", messages, ...(source ? { source } : {}) };
 }
 
 function History({ conversations, activeId, compact = false, onSelect, onNew, accountAuthenticated, accountMode = false, showExplore = false, onNavigate }: {
@@ -177,10 +204,15 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [animatedId, setAnimatedId] = useState<string | null>(null);
   const [thinkingReply, setThinkingReply] = useState<{ id: string; replacedId?: string; ready: boolean } | null>(null);
+  const [userMessageFlight, setUserMessageFlight] = useState<UserMessageFlight | null>(null);
   const request = useRef<RunningReply | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const composer = useRef<HTMLFormElement>(null);
+  const draftAttachmentPreview = useRef<HTMLDivElement>(null);
+  const userMessageNodes = useRef(new Map<string, HTMLElement>());
+  const userMessageFlightFrame = useRef<number | null>(null);
+  const userMessageFlightTimer = useRef<number | null>(null);
   const sourceFromQuery = useRef<GuidedSource | null>(null);
   const { viewport: history, content: messageList, followBottom } = useChatScroll(activeId);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -191,6 +223,23 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const voiceCanceling = useRef(false);
   const menuId = useId();
   const closeSiteMenu = useCallback(() => setSiteMenuOpen(false), []);
+
+  function clearUserMessageFlight() {
+    if (userMessageFlightFrame.current !== null) {
+      window.cancelAnimationFrame(userMessageFlightFrame.current);
+      userMessageFlightFrame.current = null;
+    }
+    if (userMessageFlightTimer.current !== null) {
+      window.clearTimeout(userMessageFlightTimer.current);
+      userMessageFlightTimer.current = null;
+    }
+    setUserMessageFlight(null);
+  }
+
+  useEffect(() => () => {
+    if (userMessageFlightFrame.current !== null) window.cancelAnimationFrame(userMessageFlightFrame.current);
+    if (userMessageFlightTimer.current !== null) window.clearTimeout(userMessageFlightTimer.current);
+  }, []);
 
   function cancelDictation() {
     voiceCanceling.current = true;
@@ -373,6 +422,37 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   // Keep the waiting placeholder in the same keyed slot when the first chunk arrives.
   const visibleMessages: Message[] = thinking && thinkingTarget && !messages.some(message => message.id === thinkingTarget)
     ? [...messages, { id: thinkingTarget, role: "assistant", text: "", complete: false }] : messages;
+
+  useLayoutEffect(() => {
+    const flight = userMessageFlight;
+    if (!flight || flight.phase !== "pending") return;
+    followBottom();
+    const node = userMessageNodes.current.get(flight.id);
+    if (!node) return;
+    const target = node.getBoundingClientRect();
+    setUserMessageFlight(current => current?.id === flight.id ? {
+      ...current,
+      targetX: target.left,
+      targetY: target.top,
+      width: target.width,
+      height: target.height,
+    } : current);
+    userMessageFlightFrame.current = window.requestAnimationFrame(() => {
+      userMessageFlightFrame.current = null;
+      setUserMessageFlight(current => current?.id === flight.id ? { ...current, phase: "moving" } : current);
+      userMessageFlightTimer.current = window.setTimeout(() => {
+        userMessageFlightTimer.current = null;
+        setUserMessageFlight(current => current?.id === flight.id ? null : current);
+      }, USER_MESSAGE_FLIGHT_MS);
+    });
+    return () => {
+      if (userMessageFlightFrame.current !== null) {
+        window.cancelAnimationFrame(userMessageFlightFrame.current);
+        userMessageFlightFrame.current = null;
+      }
+    };
+  }, [followBottom, userMessageFlight?.id]);
+
   const actionHandlers = useRef({ regenerate, setFeedback, saveCard });
   useLayoutEffect(() => { actionHandlers.current = { regenerate, setFeedback, saveCard }; });
   const onRegenerate = useCallback((id: string) => actionHandlers.current.regenerate(id), []);
@@ -389,6 +469,27 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       setPendingId(null);
     }
   }, []);
+
+  function registerUserMessage(id: string, node: HTMLElement | null) {
+    if (node) userMessageNodes.current.set(id, node);
+    else userMessageNodes.current.delete(id);
+  }
+
+  function userMessageBody(message: Message) {
+    return <>
+      {message.attachments?.length ? <AttachmentList files={message.attachments} onOpen={setViewing} /> : null}
+      {message.text && <div className={styles.messageText}><p dir="auto">{message.text}</p></div>}
+    </>;
+  }
+
+  function renderUserMessage(message: Message) {
+    const isFlightTarget = userMessageFlight?.id === message.id;
+    return <article key={message.id} ref={node => registerUserMessage(message.id, node)} className={styles.message}
+      data-attachments={Boolean(message.attachments?.length)} data-flight-placeholder={isFlightTarget || undefined}
+      aria-label={copy.yourMessage}>
+      {userMessageBody(message)}
+    </article>;
+  }
 
   useEffect(() => {
     fetch("/api/customer/session", { credentials: "same-origin", cache: "no-store" }).then(response => setAccountAuthenticated(response.ok)).catch(() => setAccountAuthenticated(false));
@@ -437,12 +538,15 @@ export default function ChatWorkspace({ available, embedded = false, account = f
 
   useEffect(() => {
     if (TEST_SITE) return;
-    if (accountAuthenticated !== true || new URLSearchParams(window.location.search).has("conversation")) return;
+    if (accountAuthenticated === null || new URLSearchParams(window.location.search).has("conversation")) return;
     let active = true;
     fetch("/api/ai/conversations", { credentials: "same-origin", cache: "no-store" }).then(async response => {
       if (!response.ok) return;
       const value = await response.json();
-      const loaded = Array.isArray(value.conversations) ? value.conversations.map((item: unknown) => ({ ...(item as Conversation), messages: [] })) : [];
+      const loaded = Array.isArray(value.conversations) ? value.conversations.map((item: unknown) => {
+        const conversation = item as Conversation;
+        return { ...conversation, backendId: conversation.backendId || conversation.id, messages: [] };
+      }) : [];
       if (active && loaded.length) setConversations(loaded);
     }).catch(() => {});
     return () => { active = false; };
@@ -516,6 +620,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
 
   function chooseConversation(id: string | null) {
     cancelDictation();
+    clearUserMessageFlight();
     const selected = conversations.find(conversation => conversation.id === id);
     if (id && selected && !selected.messages.length) {
       fileRead.current?.abort(); fileRead.current = null;
@@ -609,6 +714,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       };
       const context = boundedContext(turns);
       if (turns.some(turn => turn.attachments?.length && !context.includes(turn))) throw new ChatRequestError("attachment_context");
+      const backendId = conversations.find(conversation => conversation.id === id)?.backendId;
+      const lastUserId = conversationMessages.findLast(message => message.role === "user")?.id;
       await requestReply(context, running.controller.signal, delta => {
         if (request.current !== running || running.controller.signal.aborted) return;
         setConversations(current => current.map(conversation => {
@@ -631,7 +738,34 @@ export default function ChatWorkspace({ available, embedded = false, account = f
             : replaced ? conversation.messages.map(message => message.id === replaced.id ? next : message)
             : [...conversation.messages, next] };
         }));
-      }, { conversationId: id, source: activeSource });
+      }, {
+        conversationId: backendId,
+        source: activeSource,
+        onConversationId: receivedId => {
+          if (request.current !== running) return;
+          setConversations(current => current.map(conversation => conversation.id === id
+            ? { ...conversation, backendId: receivedId } : conversation));
+          syncConversationUrl(receivedId);
+        },
+        onAttachments: receivedAttachments => {
+          if (request.current !== running || !lastUserId) return;
+          setConversations(current => current.map(conversation => conversation.id !== id ? conversation : {
+            ...conversation,
+            messages: conversation.messages.map(message => {
+              if (message.id !== lastUserId || !message.attachments?.length) return message;
+              return {
+                ...message,
+                attachments: receivedAttachments.map((attachment, index) => ({
+                  ...(message.attachments?.[index] || {}),
+                  ...attachment,
+                  id: message.attachments?.[index]?.id || `${message.id}-${index}`,
+                  size: typeof attachment.size === "number" ? attachment.size : message.attachments?.[index]?.size || 0,
+                })) as LocalAttachment[],
+              };
+            }),
+          }));
+        },
+      });
       if (request.current === running) {
         running.networkDone = true;
         setConversations(current => current.map(conversation => conversation.id === id
@@ -662,8 +796,24 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       return;
     }
     if (request.current || fileRead.current || voiceListening) return;
+    const origin = files.length
+      ? (draftAttachmentPreview.current?.querySelector("img")?.getBoundingClientRect() ?? composer.current?.getBoundingClientRect() ?? null)
+      : (input.current || composer.current)?.getBoundingClientRect() ?? null;
     followBottom();
     const message: Message = { id: crypto.randomUUID(), text, role: "user", complete: true, ...(files.length ? { attachments: files } : {}) };
+    clearUserMessageFlight();
+    if (origin) {
+      setUserMessageFlight({
+        id: message.id,
+        fromX: origin.left + origin.width / 2,
+        fromY: origin.top + origin.height / 2,
+        targetX: 0,
+        targetY: 0,
+        width: 0,
+        height: 0,
+        phase: "pending",
+      });
+    }
     const id = activeId ?? crypto.randomUUID();
     const source = active?.source ?? sourceFromQuery.current ?? undefined;
     const conversationMessages = [...messages, message];
@@ -744,6 +894,15 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const thinkingIndicator = <div key={`thinking-${animatedId}`} className={styles.assistant} role="status" aria-label={copy.thinking}>
     <div className={styles.thinkingIndicator} data-ready={contentArrived && thinkingReply?.ready} aria-hidden="true"><span className={styles.thinkingDot} /></div>
   </div>;
+  const flightMessage = userMessageFlight ? messages.find(message => message.id === userMessageFlight.id) : null;
+  const flightStyle = userMessageFlight ? {
+    left: `${userMessageFlight.targetX}px`,
+    top: `${userMessageFlight.targetY}px`,
+    width: `${userMessageFlight.width}px`,
+    height: `${userMessageFlight.height}px`,
+    "--user-message-flight-dx": `${userMessageFlight.fromX - userMessageFlight.targetX - userMessageFlight.width / 2}px`,
+    "--user-message-flight-dy": `${userMessageFlight.fromY - userMessageFlight.targetY - userMessageFlight.height / 2}px`,
+  } as CSSProperties : undefined;
 
   return <div ref={root} className={`${styles.chat} ${embedded ? styles.embedded : ""} ${account ? styles.account : ""} ${accountFullScreen ? styles.accountFullScreen : ""}`} data-embedded={embedded || undefined} data-account={account || undefined} data-account-fullscreen={accountFullScreen || undefined} data-ambient-page={ambientPage || undefined} data-collapsed={collapsed} data-welcome={!hasMessages} data-test-site={TEST_SITE || undefined} data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
     {!TEST_SITE && <aside id="ai-chat-sidebar" className={styles.sidebar} aria-label={copy.chatSidebar}>
@@ -816,14 +975,17 @@ export default function ChatWorkspace({ available, embedded = false, account = f
               signal={message.id === animatedId ? request.current?.controller.signal : undefined} onPresented={onPresented}
               feedback={message.feedback} generating={pendingId !== null}
               onFeedback={onFeedback} onRegenerate={onRegenerate} onSaveCard={onSaveCard} />
-              : <article key={message.id} className={styles.message} data-attachments={Boolean(message.attachments?.length)} aria-label={copy.yourMessage}>
-              {message.attachments?.length ? <AttachmentList files={message.attachments} onOpen={setViewing} /> : null}
-              {message.text && <div className={styles.messageText}><p dir="auto">{message.text}</p></div>}
-            </article>)}
+              : renderUserMessage(message))}
             {active?.error && <div className={styles.replyError} role="alert"><p>{copy.errors[active.error]}</p><button type="button" onClick={retry} disabled={pending}>{copy.retry}</button></div>}
           </div>
         </div>
       </div>
+
+      {flightMessage && userMessageFlight && <div className={styles.userMessageFlightLayer} aria-hidden="true">
+        <div className={`${styles.message} ${styles.userMessageFlight}`} data-user-message-flight={userMessageFlight.phase} style={flightStyle}>
+          {userMessageBody(flightMessage)}
+        </div>
+      </div>}
 
       <div className={styles.composerArea}>
         <div className={styles.suggestionReveal} data-hidden={hasMessages} aria-hidden={hasMessages} inert={hasMessages}>
@@ -832,8 +994,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
           </div></div>
         </div>
         <div className={styles.composerWrap}>
-        <form ref={composer} className={styles.composer} data-files={files.length > 0} data-voice-listening={voiceListening || undefined} onSubmit={event => { event.preventDefault(); send(); }}>
-          {files.length > 0 && <div className={styles.attachmentTray}><AttachmentList files={files} onRemove={id => setFiles(current => current.filter(file => file.id !== id))} onOpen={setViewing} /></div>}
+        {files.length > 0 && <div ref={draftAttachmentPreview} className={styles.attachmentTray} data-draft-preview="true"><AttachmentList files={files} onRemove={id => setFiles(current => current.filter(file => file.id !== id))} onOpen={setViewing} /></div>}
+        <form ref={composer} className={styles.composer} data-voice-listening={voiceListening || undefined} onSubmit={event => { event.preventDefault(); send(); }}>
           <input ref={imagePicker} type="file" accept={imageAccept} multiple hidden aria-label={copy.addImage} onChange={event => { void selectFiles(event.target.files); event.target.value = ""; }} />
           <input ref={documentPicker} type="file" accept={documentAccept} multiple hidden aria-label={copy.addFile} onChange={event => { void selectFiles(event.target.files); event.target.value = ""; }} />
           <div className={styles.attachmentArea} ref={attachmentArea}>

@@ -1,4 +1,5 @@
 import { AI_ERRORS, AI_LIMITS, type AiErrorCode, type ChatTurn } from "./contract";
+import type { Attachment } from "./attachments";
 import { MESSAGE_CARD_FORMAT, validateMessageCard, messageCardText, type MessageCardContent } from "./message-card";
 
 export class ChatRequestError extends Error {
@@ -7,6 +8,8 @@ export class ChatRequestError extends Error {
 
 export async function requestReply(messages: ChatTurn[], signal: AbortSignal, onDelta: (text: string) => void, onCard?: (card: MessageCardContent) => void, options?: {
   endpoint?: string; credentials?: RequestCredentials; conversationId?: string; source?: string;
+  onConversationId?: (id: string) => void;
+  onAttachments?: (attachments: Attachment[]) => void;
 }) {
   signal.throwIfAborted();
   const response = await fetch(options?.endpoint ?? "/api/ai/chat", {
@@ -45,7 +48,16 @@ export async function requestReply(messages: ChatTurn[], signal: AbortSignal, on
         buffer = buffer.slice(newline + 1);
         if (!line.trim()) continue;
         const event = JSON.parse(line);
-        if (event.type === "delta" && typeof event.text === "string") {
+        if (event.type === "conversation" && typeof event.conversationId === "string") {
+          options?.onConversationId?.(event.conversationId);
+        } else if (event.type === "attachments" && Array.isArray(event.attachments)) {
+          const attachments = event.attachments.filter((value: unknown): value is Attachment => Boolean(value && typeof value === "object"
+            && typeof (value as { name?: unknown }).name === "string"
+            && typeof (value as { type?: unknown }).type === "string"
+            && typeof (value as { imageId?: unknown }).imageId === "string"
+            && typeof (value as { url?: unknown }).url === "string"));
+          if (attachments.length) options?.onAttachments?.(attachments);
+        } else if (event.type === "delta" && typeof event.text === "string") {
           chars += event.text.length;
           if (chars > AI_LIMITS.assistantChars) throw new ChatRequestError("failed");
           onDelta(event.text);
