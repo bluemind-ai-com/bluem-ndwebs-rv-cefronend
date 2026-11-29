@@ -143,6 +143,45 @@ export async function getStripeCheckoutStatus(sessionId: string): Promise<Stripe
   }
 }
 
+export type WebsitePackagePricingApi = {
+  packageId: string;
+  name: string;
+  description: string;
+  totalAmountOre: number | null;
+  referenceAmountOre: number | null;
+  offerAmountOre: number | null;
+  offerSavingsOre: number | null;
+  offerActive: boolean;
+  offerCampaignId: string | null;
+  offerStartsAt: string | null;
+  offerEndsAt: string | null;
+  currency: string;
+  estimatedDelivery: string;
+  active: boolean;
+  requestQuoteOnly: boolean;
+  testOnly: boolean;
+  features: string[];
+};
+
+export type WebsitePackagesResult =
+  | { success: true; packages: WebsitePackagePricingApi[] }
+  | { success: false; error: string };
+
+export async function getWebsitePackages(): Promise<WebsitePackagesResult> {
+  if (TEST_SITE) return { success: false, error: "Test environment: website package prices are disabled." };
+  if (!API_BASE_URL) return { success: false, error: "Service is not configured yet. Please try again later." };
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/pricing/packages`, { cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data?.success !== true || !Array.isArray(data?.packages)) {
+      return { success: false, error: typeof data?.error === "string" ? data.error : "We could not load the current website prices." };
+    }
+    return { success: true, packages: data.packages as WebsitePackagePricingApi[] };
+  } catch {
+    return { success: false, error: "We could not reach the pricing service. Please try again later." };
+  }
+}
+
 export type CareBillingInterval = "monthly" | "yearly";
 
 export type CarePlanApi = {

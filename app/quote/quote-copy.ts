@@ -5,6 +5,8 @@ type QuoteUiCopy = {
   pricingAria: string;
   sharedNotesAria: string;
   recommended: string;
+  launchOffer: string;
+  offerEnds: string;
   viewAllFeatures: string;
   hideFeatures: string;
   notes: Record<string, string>;
@@ -15,6 +17,8 @@ const ui: Record<Locale, QuoteUiCopy> = {
     pricingAria: "Website packages and pricing",
     sharedNotesAria: "Pricing notes",
     recommended: "Recommended",
+    launchOffer: "Launch Offer",
+    offerEnds: "Offer ends",
     viewAllFeatures: "View all features",
     hideFeatures: "Hide details",
     notes: {},
@@ -23,6 +27,8 @@ const ui: Record<Locale, QuoteUiCopy> = {
     pricingAria: "Webbplatspaket och priser",
     sharedNotesAria: "Prisvillkor",
     recommended: "Rekommenderad",
+    launchOffer: "Lanseringserbjudande",
+    offerEnds: "Erbjudandet gäller till",
     viewAllFeatures: "Visa alla funktioner",
     hideFeatures: "Dölj detaljer",
     notes: {
@@ -44,6 +50,8 @@ const ui: Record<Locale, QuoteUiCopy> = {
     pricingAria: "باقات المواقع والأسعار",
     sharedNotesAria: "ملاحظات الأسعار",
     recommended: "موصى بها",
+    launchOffer: "عرض الإطلاق",
+    offerEnds: "ينتهي العرض في",
     viewAllFeatures: "عرض جميع الميزات",
     hideFeatures: "إخفاء التفاصيل",
     notes: {

@@ -16,6 +16,8 @@ export type QuotePackage = {
   cta: string;
   recommended?: boolean;
   visibleFeatures: number;
+  offerActive?: boolean;
+  offerEndsAt?: string | null;
 };
 
 export const packages: QuotePackage[] = [

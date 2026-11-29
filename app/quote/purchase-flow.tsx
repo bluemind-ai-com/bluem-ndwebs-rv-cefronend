@@ -84,7 +84,7 @@ function parseSekOre(price: string) {
 function formatSekOre(amountOre: number) {
   const amount = amountOre / 100;
   const hasOre = amountOre % 100 !== 0;
-  return `${new Intl.NumberFormat("sv-SE", {
+  return `${new Intl.NumberFormat("en-US", {
     minimumFractionDigits: hasOre ? 2 : 0,
     maximumFractionDigits: hasOre ? 2 : 0,
   }).format(amount)} SEK`;
