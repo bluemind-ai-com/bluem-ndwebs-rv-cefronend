@@ -1,13 +1,13 @@
 .section { width: 100%; border-block: 1px solid var(--bluemind-divider); background: #fff; color: var(--bluemind-text); }
 .inner { width: min(1040px, calc(100% - 48px)); margin-inline: auto; padding: 84px 0 78px; text-align: center; }
-.intro { display: grid; grid-template-columns: minmax(280px, .72fr) minmax(0, 1.28fr); align-items: center; gap: 48px; margin-bottom: 48px; direction: ltr; }
+.intro { width: min(100%, 920px); display: grid; grid-template-columns: minmax(280px, .72fr) minmax(0, 1.28fr); align-items: center; gap: 48px; margin: 0 auto 48px; direction: ltr; }
 .introCopy { min-width: 0; text-align: start; }
 .section[dir="rtl"] .introCopy { direction: rtl; }
 .title { margin: 0; color: var(--bluemind-text); font-size: 46px; font-weight: 600; line-height: 1.15; text-align: start; text-wrap: balance; }
 .subtitle { max-width: 390px; margin: 24px 0 30px; color: var(--bluemind-text); font-size: 24px; line-height: 1.45; text-wrap: balance; }
 .introCta { display: inline-flex; min-height: 54px; align-items: center; justify-content: center; padding: 14px 26px; border: 1px solid var(--bluemind-blue); border-radius: var(--control-radius); background: var(--bluemind-blue); color: #fff; font-size: 16px; font-weight: 600; line-height: 1.2; text-decoration: none; transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease; }
 .introCta:focus-visible { outline: 2px solid #477bad; outline-offset: 4px; }
-.folioArtwork { min-width: 0; width: 100%; direction: ltr; }
+.folioArtwork { min-width: 0; width: 96%; justify-self: end; direction: ltr; }
 .folioArtwork img { display: block; width: 100%; height: auto; object-fit: contain; }
 @media (hover: hover) and (pointer: fine) {
   .introCta:hover { transform: translateY(-2px); background: #10243f; border-color: #10243f; }
@@ -39,7 +39,7 @@
   .cta { transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, filter 160ms ease; }
   .cta:hover, .cta:active { transform: none !important; }
 }
-@media (max-width: 1024px) { .inner { padding-block: 68px 64px; } .intro { grid-template-columns: minmax(240px, .75fr) minmax(0, 1.25fr); gap: 30px; margin-bottom: 42px; } .title { font-size: 38px; } .subtitle { margin-block: 20px 26px; font-size: 20px; } .examplesCard { width: min(100%, 840px); padding: 18px 20px 20px; } .examplesTitle { font-size: 20px; } .types { grid-template-columns: repeat(3, minmax(0, 1fr)); } .features { margin-top: 34px; } .invitation { margin-top: 64px; } .invitationTitle { font-size: 28px; } .invitationBody { font-size: 17px; } }
+@media (max-width: 1024px) { .inner { padding-block: 68px 64px; } .intro { width: min(100%, 840px); grid-template-columns: minmax(240px, .75fr) minmax(0, 1.25fr); gap: 30px; margin-bottom: 42px; } .title { font-size: 38px; } .subtitle { margin-block: 20px 26px; font-size: 20px; } .examplesCard { width: min(100%, 840px); padding: 18px 20px 20px; } .examplesTitle { font-size: 20px; } .types { grid-template-columns: repeat(3, minmax(0, 1fr)); } .features { margin-top: 34px; } .invitation { margin-top: 64px; } .invitationTitle { font-size: 28px; } .invitationBody { font-size: 17px; } }
 @media (max-width: 620px) { .inner { width: calc(100% - 40px); padding-block: 54px 52px; } .intro { display: flex; flex-direction: column; align-items: stretch; gap: 32px; margin-bottom: 36px; } .introCopy { text-align: start; } .title { font-size: 34px; } .subtitle { max-width: 330px; margin-block: 18px 24px; font-size: 19px; } .introCta { min-height: 50px; padding: 12px 22px; font-size: 15px; } .folioArtwork { width: 100%; } .examplesCard { width: 100%; padding: 14px; border-radius: 10px; } .examplesTitle { margin-bottom: 12px; font-size: 18px; } .types { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .typeButton { min-height: 58px; padding: 10px; font-size: 14px; } .features { margin-top: 30px; font-size: 15px; } .invitation { margin-top: 48px; } .invitationTitle { font-size: 24px; } .invitationBody { font-size: 16px; } }
 @media (max-width: 360px) { .types { grid-template-columns: minmax(0, 1fr); } }
 
