@@ -5,7 +5,8 @@ export type ChatTurn = { id?: string; role: "user" | "assistant"; content: strin
 export const AI_LIMITS = { messageChars: 4000, assistantChars: 12000, contextChars: 18000, turns: 20, bodyBytes: 80000, outputTokens: 2000 } as const;
 export const AI_ERRORS = {
   unavailable: "BlueMind AI is temporarily unavailable. Please try again later.",
-  invalid: "Please shorten your message and try again.",
+  invalid: "We could not process that message. Please check it and try again.",
+  too_long: "Please shorten your message and try again.",
   rate: "Too many requests. Please wait a minute before trying again.",
   timeout: "The response took too long. Please try again.",
   failed: "We could not complete the response. Please try again.",
