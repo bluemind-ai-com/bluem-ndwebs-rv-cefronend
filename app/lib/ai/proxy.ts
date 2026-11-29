@@ -179,7 +179,7 @@ function publicImageAttachment(image: Record<string, unknown>) {
   } satisfies Attachment;
 }
 
-async function uploadImages(auth: AuthTokens, attachments: Attachment[], signal: AbortSignal) {
+async function uploadImages(auth: AuthTokens, attachments: Attachment[], signal: AbortSignal, clientMessageId?: string) {
   const uploaded: Attachment[] = [];
   for (const attachment of attachments) {
     if (attachment.imageId && /^[0-9a-fA-F]{24}$/.test(attachment.imageId)) {
@@ -195,6 +195,7 @@ async function uploadImages(auth: AuthTokens, attachments: Attachment[], signal:
         Authorization: `Bearer ${auth.access}`,
         "Content-Type": attachment.type,
         "X-File-Name": encodeURIComponent(attachment.name),
+        ...(clientMessageId ? { "X-Client-Message-Id": clientMessageId.slice(0, 120) } : {}),
         ...(typeof attachment.width === "number" ? { "X-Image-Width": String(attachment.width) } : {}),
         ...(typeof attachment.height === "number" ? { "X-Image-Height": String(attachment.height) } : {}),
       },
@@ -333,7 +334,7 @@ export async function proxyAi(request: NextRequest) {
     const auth = await backendAuth(request, signal).catch(() => null);
     if (!auth) return error(timedOut ? 504 : 503, timedOut ? "timeout" : "unavailable");
     authForResponse = auth;
-    const uploaded = await uploadImages(auth, attachments.filter((value): value is Attachment => Boolean(value)), signal);
+    const uploaded = await uploadImages(auth, attachments.filter((value): value is Attachment => Boolean(value)), signal, promptContext?.clientMessageId);
     const conversationId = backendConversationId(request);
     const response = await fetch(`${BACKEND}/chat/stream`, {
       method: "POST", redirect: "error", cache: "no-store", signal,
