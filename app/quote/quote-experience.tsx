@@ -1,20 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import buttonStyles from "../../components/home/hero.module.css";
+import { useLocalization } from "../../components/localization-provider";
 import pageStyles from "../../components/page-identity.module.css";
-import { StarMark } from "../../components/star-mark";
 import { getStripeCheckoutStatus, type StripeCheckoutStatus } from "../lib/api-client";
-import { packages } from "./quote-data";
+import { localizeQuotePackage, getQuoteCopy } from "./quote-copy";
+import { packages, quoteNotes, type QuotePackage } from "./quote-data";
 import PurchaseFlow from "./purchase-flow";
 import styles from "./quote.module.css";
 
-type Package = (typeof packages)[number];
-type FixedPackage = Package & { checkoutId: string; price: string };
+type FixedPackage = QuotePackage;
 const buttonClass = `${buttonStyles.ctaButton} ${buttonStyles.primaryCta} ${styles.button}`;
 
 export default function QuoteExperience() {
+  const { locale } = useLocalization();
+  const copy = getQuoteCopy(locale);
+  const localizedPackages = packages.map(item => localizeQuotePackage(item, locale));
   const [interactive, setInteractive] = useState(false);
   const [checkoutPackage, setCheckoutPackage] = useState<FixedPackage | null>(null);
   const [returnSessionId, setReturnSessionId] = useState("");
@@ -59,7 +61,7 @@ export default function QuoteExperience() {
     };
   }, [returnSessionId]);
 
-  function isFixedPackage(item: Package): item is FixedPackage {
+  function isFixedPackage(item: QuotePackage): item is FixedPackage {
     return /SEK/i.test(item.price);
   }
   const successfulCheckoutStatus = checkoutStatus?.success ? checkoutStatus : null;
@@ -68,42 +70,49 @@ export default function QuoteExperience() {
 
   return (
     <>
-      <section className={`${styles.pricing} ${pageStyles.enter}`} aria-label="Website packages and starting prices">
-        {packages.map(item => (
-          <article key={item.id} className={`${styles.package} ${item.popular ? styles.popular : ""}`} aria-labelledby={`package-${item.id}`}>
-            <div className={styles.packageTop}><span>{item.id}</span>{item.popular && <span className={styles.badge}><StarMark className={styles.star} />{"badge" in item ? item.badge : "MOST POPULAR"}</span>}</div>
+      <section className={`${styles.pricing} ${pageStyles.enter}`} aria-label={copy.pricingAria}>
+        {localizedPackages.map(item => (
+          <article key={item.id} className={`${styles.package} ${item.recommended ? styles.popular : ""}`} aria-labelledby={`package-${item.id}`}>
+            <div className={styles.packageTop}><span>{item.id}</span>{item.recommended && <span className={styles.badge}>{copy.recommended}</span>}</div>
             <div className={styles.summary}>
               <h2 id={`package-${item.id}`}>{item.title}</h2>
-              <p className={styles.price}>{item.price.startsWith("From ") ? <><span>From </span>{item.price.slice(5)}</> : item.price}</p>
+              <p className={styles.price}>{item.price}</p>
+              <p className={styles.priceNote}>{item.priceNote}</p>
               <p className={styles.delivery}>{item.delivery}</p>
-              {item.scope && <p className={styles.scope}>{item.scope}</p>}
             </div>
             <p className={styles.description}>{item.description}</p>
             <ul className={styles.featureList}>
-              {item.features.slice(0, isPackageExpanded(item.checkoutId) ? item.features.length : item.visibleFeatures).map((feature, index) => (
-                <li key={feature} className={index >= item.visibleFeatures ? styles.featureExtra : undefined}>
-                  <StarMark className={styles.star} />
+              {item.features.slice(0, item.visibleFeatures).map(feature => (
+                <li key={feature}>
+                  <span className={styles.featureDot} aria-hidden="true" />
                   <span>{feature}</span>
                 </li>
               ))}
             </ul>
-            {item.features.length > item.visibleFeatures && (
+            {item.detailSections.length > 0 && (
               <div className={styles.expandBlock}>
                 <button type="button" className={styles.expandButton} aria-expanded={isPackageExpanded(item.checkoutId)} onClick={() => setExpandedPackages(current => ({ ...current, [item.checkoutId]: current[item.checkoutId] !== true }))}>
-                  <span>{isPackageExpanded(item.checkoutId) ? "Show Less" : "Show More"}</span>
+                  <span>{isPackageExpanded(item.checkoutId) ? copy.hideFeatures : copy.viewAllFeatures}</span>
                   <span aria-hidden="true">{isPackageExpanded(item.checkoutId) ? "\u2191" : "\u2193"}</span>
                 </button>
               </div>
             )}
-            {"vatNote" in item && <p className={styles.customNote}>{item.vatNote}</p>}
-            {item.checkoutId === "showcase-website" ? (
-              <Link className={buttonClass} href="/demo/restaurant">{item.cta}</Link>
-            ) : (
-              <button type="button" className={buttonClass} disabled={!interactive} onClick={() => isFixedPackage(item) && setCheckoutPackage(item)}>{item.cta}</button>
-            )}
+            {isPackageExpanded(item.checkoutId) && <div className={styles.detailSections}>
+              {item.detailSections.map(section => <section key={section.title} className={styles.detailSection} aria-labelledby={`${item.checkoutId}-${section.title}`}>
+                <h3 id={`${item.checkoutId}-${section.title}`}>{section.title}</h3>
+                <ul>{section.items.map(detail => <li key={detail}><span className={styles.featureDot} aria-hidden="true" /><span>{detail}</span></li>)}</ul>
+              </section>)}
+            </div>}
+            <button type="button" className={buttonClass} disabled={!interactive} onClick={() => isFixedPackage(item) && setCheckoutPackage(item)}>{item.cta}</button>
           </article>
         ))}
       </section>
+      <aside className={styles.sharedNotes} aria-label={copy.sharedNotesAria}>
+        {quoteNotes.map(note => <section key={note.title} className={styles.sharedNote}>
+          <h2>{copy.notes[note.title] ?? note.title}</h2>
+          <p>{copy.notes[note.text] ?? note.text}</p>
+        </section>)}
+      </aside>
       <PurchaseFlow selectedPackage={checkoutPackage} onClose={() => setCheckoutPackage(null)} />
       {returnSessionId && (
         <div className={styles.checkoutBackdrop} role="presentation">

@@ -343,9 +343,8 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
               <p className={styles.checkoutLead}>{selectedPackage.description}</p>
               <div className={styles.reviewCard}>
                 <div><span>Price</span><strong>{formatSekOre(totalOre)}</strong></div>
-                <div><span>Delivery</span><strong>{selectedPackage.delivery.replace("Estimated delivery: ", "")}</strong></div>
+                <div><span>Delivery</span><strong>{selectedPackage.delivery}</strong></div>
                 <div><span>Responsive</span><strong>Desktop / Tablet / Mobile</strong></div>
-                {selectedPackage.scope && <div><span>Pages</span><strong>{selectedPackage.scope}</strong></div>}
               </div>
               <ul className={styles.checkoutFeatures}>{selectedPackage.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
               <button type="button" className={styles.checkoutPrimary} onClick={() => setStep("details")}>Continue</button>
