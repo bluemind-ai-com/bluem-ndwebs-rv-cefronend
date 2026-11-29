@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { FILE_LIMITS } from "./attachments";
+import { AI_LIMITS } from "./contract";
 
 // The public AI service is a separate Render service. Keep this configurable so
 // production can change providers without changing the client bundle.
@@ -84,6 +85,7 @@ async function backendAuth(request: Request, signal: AbortSignal): Promise<AuthT
 function backendErrorCode(status: number, value: unknown) {
   const code = typeof value === "object" && value && "error" in value && typeof (value as { error?: unknown }).error === "object" && (value as { error?: { code?: unknown } }).error
     ? (value as { error: { code?: unknown } }).error.code : undefined;
+  if (status === 413 || code === "MESSAGE_TOO_LONG" || code === "PAYLOAD_TOO_LARGE" || code === "REQUEST_TOO_LARGE" || code === "CONTEXT_TOO_LONG") return "too_long";
   if (status === 429 || code === "RATE_LIMITED") return "rate";
   if (status === 400 || code === "VALIDATION_ERROR") return "invalid";
   if (status === 401 || status === 403 || status === 404) return "unavailable";
@@ -95,12 +97,21 @@ function responseError(status: number, value: unknown) {
 }
 
 function promptFromTurns(messages: unknown) {
-  if (!Array.isArray(messages) || !messages.length || messages.length > 20) return null;
+  if (!Array.isArray(messages) || !messages.length) return null;
+  if (messages.length > AI_LIMITS.turns) return "too_long";
   const turns = messages.filter((item): item is { role: "user" | "assistant"; content: string; attachments?: unknown[] } => Boolean(item && typeof item === "object"
     && (((item as { role?: unknown }).role === "user") || (item as { role?: unknown }).role === "assistant")
     && typeof (item as { content?: unknown }).content === "string"
     && (Boolean((item as { content: string }).content.trim()) || Boolean((item as { attachments?: unknown[] }).attachments?.length))));
   if (turns.length !== messages.length || turns[0]?.role !== "user" || turns.at(-1)?.role !== "user") return null;
+  let totalChars = 0;
+  for (const turn of turns) {
+    const contentLength = turn.content.length;
+    const maximum = turn.role === "user" ? AI_LIMITS.messageChars : AI_LIMITS.assistantChars;
+    if (contentLength > maximum) return "too_long";
+    totalChars += contentLength;
+  }
+  if (totalChars > AI_LIMITS.contextChars) return "too_long";
   if (turns.some(turn => turn.attachments?.length)) return "__ATTACHMENTS__";
   const latest = turns.at(-1)!.content.trim();
   const previous = turns.slice(0, -1).slice(-8).map(turn => `${turn.role === "assistant" ? "BlueMind AI" : "Visitor"}: ${turn.content.trim()}`).join("\n\n");
@@ -160,7 +171,7 @@ function testResponse(request: NextRequest) {
 }
 
 async function readBody(request: Request, limit: number) {
-  if (Number(request.headers.get("content-length")) > limit) throw new Error("invalid");
+  if (Number(request.headers.get("content-length")) > limit) throw new Error("too_long");
   const reader = request.body?.getReader();
   if (!reader) throw new Error("invalid");
   const chunks: Uint8Array[] = [];
@@ -173,7 +184,7 @@ async function readBody(request: Request, limit: number) {
       if (expired) throw new Error("timeout");
       if (done) break;
       size += value.length;
-      if (size > limit) throw new Error("invalid");
+      if (size > limit) throw new Error("too_long");
       chunks.push(value);
     }
     return Buffer.concat(chunks).toString("utf8");
@@ -198,15 +209,23 @@ export async function proxyAi(request: NextRequest) {
     body = await readBody(request, FILE_LIMITS.bodyBytes);
     const parsed = JSON.parse(body);
     prompt = promptFromTurns(parsed?.messages);
+    if (prompt === "too_long") return error(413, "too_long");
     if (!prompt) return error(400, "invalid");
     if (prompt === "__ATTACHMENTS__") return error(415, "attachment_invalid");
-    if (Buffer.byteLength(body) > 80000) return error(400, "invalid");
+    if (Buffer.byteLength(body) > FILE_LIMITS.bodyBytes) return error(413, "too_long");
   }
-  catch { return error(400, "invalid"); }
+  catch (caught) {
+    if (caught instanceof Error && caught.message === "timeout") return error(504, "timeout");
+    if (caught instanceof Error && caught.message === "too_long") return error(413, "too_long");
+    return error(400, "invalid");
+  }
+  let timedOut = false;
   try {
-    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(60000)]);
+    const timeoutSignal = AbortSignal.timeout(60000);
+    timeoutSignal.addEventListener("abort", () => { timedOut = true; }, { once: true });
+    const signal = AbortSignal.any([request.signal, timeoutSignal]);
     const auth = await backendAuth(request, signal).catch(() => null);
-    if (!auth) return error(503, "unavailable");
+    if (!auth) return error(timedOut ? 504 : 503, timedOut ? "timeout" : "unavailable");
     const response = await fetch(`${BACKEND}/chat/stream`, {
       method: "POST", redirect: "error", cache: "no-store", signal,
       headers: { Authorization: `Bearer ${auth.access}`, "Content-Type": "application/json" },
@@ -263,7 +282,7 @@ export async function proxyAi(request: NextRequest) {
           controller.close();
         } catch (streamError) {
           if (!request.signal.aborted) {
-            emit({ type: "error", code: "failed" });
+            emit({ type: "error", code: timedOut ? "timeout" : "failed" });
             emit({ type: "done" });
             controller.close();
           } else controller.error(streamError);
@@ -273,7 +292,7 @@ export async function proxyAi(request: NextRequest) {
     const headers = new Headers({ "Content-Type": "application/x-ndjson", "Cache-Control": "no-store, no-transform", "X-Content-Type-Options": "nosniff" });
     for (const cookie of auth.cookies) headers.append("Set-Cookie", cookie);
     return new Response(stream, { status: 200, headers });
-  } catch { return error(503, "unavailable"); }
+  } catch { return error(timedOut ? 504 : 503, timedOut ? "timeout" : "unavailable"); }
 }
 
 export async function proxyConversations(request: NextRequest, path = "") {

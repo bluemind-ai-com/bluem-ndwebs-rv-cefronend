@@ -163,6 +163,7 @@
 .chat .input { display: block; width: 100%; min-height: 44px; max-height: 180px; padding: 11px 0; resize: none; overflow-y: auto; border: 0; outline: 0; border-radius: 0; background: transparent; color: #111; font: inherit; font-size: 16px; line-height: 22px; box-shadow: none; }
 .input::placeholder { color: #7c8692; opacity: 1; }
 .chat .primarySend, .chat .voiceControl { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 2px; border: 1px solid #dce3eb; border-radius: 50%; background: #fff; color: #142d4e; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease; }
+.chat .primarySend { border-radius: 50% !important; }
 .chat .primarySend { border-color: #142d4e; background: #142d4e; color: #fff; }
 .chat .primarySend:disabled { opacity: .35; cursor: not-allowed; }
 .chat .primarySend:hover:not(:disabled), .chat .primarySend:focus-visible, .chat .voiceControl:hover, .chat .voiceControl:focus-visible { border-color: #174a87; }

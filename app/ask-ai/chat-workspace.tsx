@@ -162,6 +162,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const [welcomeIndex, setWelcomeIndex] = useState(0);
   const [files, setFiles] = useState<LocalAttachment[]>([]);
   const [fileError, setFileError] = useState("");
+  const [composerError, setComposerError] = useState("");
   const [preparing, setPreparing] = useState<number | null>(null);
   const [viewing, setViewing] = useState<LocalAttachment | null>(null);
   const fileRead = useRef<AbortController | null>(null);
@@ -655,7 +656,12 @@ export default function ChatWorkspace({ available, embedded = false, account = f
 
   function send() {
     const text = draft.trim();
-    if ((!text && !files.length) || text.length > AI_LIMITS.messageChars || request.current || fileRead.current || voiceListening) return;
+    if (!text && !files.length) return;
+    if (text.length > AI_LIMITS.messageChars) {
+      setComposerError(copy.errors.too_long);
+      return;
+    }
+    if (request.current || fileRead.current || voiceListening) return;
     followBottom();
     const message: Message = { id: crypto.randomUUID(), text, role: "user", complete: true, ...(files.length ? { attachments: files } : {}) };
     const id = activeId ?? crypto.randomUUID();
@@ -670,6 +676,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     }
     syncConversationUrl(id);
     setDraft("");
+    setComposerError("");
     setFiles([]); setFileError("");
     setAttachmentsOpen(false);
     input.current?.focus();
@@ -838,7 +845,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
           </div>
           <textarea ref={input} className={styles.input} rows={1} aria-label={copy.message} placeholder={copy.placeholder} value={draft}
             maxLength={AI_LIMITS.messageChars}
-            onChange={event => { if (voiceListening && event.target.value !== voiceLastDraft.current) { voiceBase.current = event.target.value; voiceFinal.current = ""; voiceLastDraft.current = event.target.value; } setVoiceError(""); setDraft(event.target.value); }} onKeyDown={event => {
+            onChange={event => { if (voiceListening && event.target.value !== voiceLastDraft.current) { voiceBase.current = event.target.value; voiceFinal.current = ""; voiceLastDraft.current = event.target.value; } setVoiceError(""); setComposerError(""); setDraft(event.target.value); }} onKeyDown={event => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); }
             }} />
           <button className={styles.voiceControl} data-listening={voiceListening || undefined} type="button" aria-label={voiceListening ? copy.stopDictation : copy.startDictation} title={voiceListening ? copy.stopDictation : copy.startDictation} aria-pressed={voiceListening} onClick={toggleDictation}>
@@ -851,6 +858,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         </div>
         {preparing !== null && <div className={styles.fileStatus} role="status">{copy.preparing}: {preparing}% <button type="button" onClick={() => { fileRead.current?.abort(); fileRead.current = null; setPreparing(null); }}>{copy.cancel}</button></div>}
         {fileError && <div className={styles.fileStatus} role="alert">{fileError}</div>}
+        {composerError && <div className={styles.fileStatus} role="alert">{composerError}</div>}
         {voiceListening && <div className={styles.voiceStatus} role="status" aria-live="polite"><span className={styles.voicePulse} aria-hidden="true" />{copy.listening}<button type="button" onClick={cancelDictation}>{copy.cancelDictation}</button></div>}
         {voiceError && <div className={styles.voiceStatus} role="alert">{voiceError}</div>}
         {!TEST_SITE && !publicAskAi && <p className={styles.status} role="status">{available ? copy.availableStatus : copy.unavailableStatus}</p>}

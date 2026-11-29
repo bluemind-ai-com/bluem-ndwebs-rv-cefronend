@@ -43,6 +43,24 @@ test("public proxy rejects cross-site and oversized requests before backend call
   expect(called).toBe(false);
 });
 
+test("public proxy does not label malformed or empty messages as too long", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw Error("Must not call backend"); };
+  const response = await proxyAi(req({ messages: [{ role: "user", content: "   " }] }));
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({ code: "invalid" });
+  expect(called).toBe(false);
+});
+
+test("public proxy returns too_long only when a message exceeds its limit", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw Error("Must not call backend"); };
+  const response = await proxyAi(req({ messages: [{ role: "user", content: "x".repeat(4001) }] }));
+  expect(response.status).toBe(413);
+  expect(await response.json()).toEqual({ code: "too_long" });
+  expect(called).toBe(false);
+});
+
 test("public proxy creates a guest session and converts backend SSE to the UI NDJSON contract", async () => {
   const body = { messages: [{ role: "user", content: "hello" }, { role: "assistant", content: "Previous reply" }, { role: "user", content: "Follow-up" }] };
   const calls: string[] = [];
