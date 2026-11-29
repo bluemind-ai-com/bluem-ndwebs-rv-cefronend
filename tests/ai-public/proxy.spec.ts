@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { NextRequest } from "next/server";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { proxyAi } from "../../app/lib/ai/proxy";
 
 const origin = "https://bluemindwebservice.com";
@@ -113,13 +115,56 @@ test("a valid AI access cookie skips guest creation and preserves the backend er
   expect(calls).toBe(1);
 });
 
-test("attachment validation remains explicit until the production AI contract supports public uploads", async () => {
+test("non-image attachments are rejected by the public image-chat contract", async () => {
   let called = false;
   globalThis.fetch = async () => { called = true; throw Error("Must not call backend"); };
   const response = await proxyAi(req({ messages: [{ role: "user", content: "", attachments: [{ name: "notes.txt", type: "text/plain", data: "dGVzdA==" }] }] }));
-  expect(response.status).toBe(415);
+  expect(response.status).toBe(400);
   expect(await response.json()).toEqual({ code: "attachment_invalid" });
   expect(called).toBe(false);
+});
+
+test("public proxy uploads an image, sends its id with the message, and returns one attachment event", async () => {
+  const data = readFileSync(path.join(__dirname, "fixtures", "sample.png")).toString("base64");
+  const calls: string[] = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push(String(url));
+    if (String(url).endsWith("/auth/guest")) return authResponse();
+    if (String(url).endsWith("/images/upload-binary")) {
+      expect(new Headers(options?.headers).get("content-type")).toBe("image/png");
+      expect(Buffer.from(options?.body as ArrayBuffer).length).toBeGreaterThan(0);
+      return Response.json({ success: true, data: { image: {
+        id: "507f1f77bcf86cd799439011", originalName: "sample.png", mimeType: "image/png", sizeBytes: 128,
+        width: 2, height: 2, url: "/api/images/507f1f77bcf86cd799439011/file"
+      } } }, { status: 201 });
+    }
+    expect(String(url)).toBe("https://bluemind-ai-new.onrender.com/api/chat/stream");
+    expect(JSON.parse(String(options?.body))).toMatchObject({
+      message: "Describe this image",
+      imageIds: ["507f1f77bcf86cd799439011"],
+      mode: "general",
+    });
+    return new Response([
+      "event: ready\n",
+      'data: {"conversation":{"conversationId":"507f1f77bcf86cd799439012"}}\n\n',
+      "event: delta\n",
+      'data: {"token":"done"}\n\n',
+      "event: done\n",
+      'data: {}\n\n',
+    ].join(""), { headers: { "Content-Type": "text/event-stream" } });
+  };
+  const response = await proxyAi(req({ messages: [{ role: "user", content: "Describe this image", attachments: [{ name: "sample.png", type: "image/png", data }] }] }));
+  const text = await response.text();
+  expect(response.status).toBe(200);
+  expect(text).toContain('"type":"attachments"');
+  expect(text).toContain('"imageId":"507f1f77bcf86cd799439011"');
+  expect(text).toContain('"type":"conversation"');
+  expect(text).toContain('"type":"delta","text":"done"');
+  expect(calls).toEqual([
+    "https://bluemind-ai-new.onrender.com/api/auth/guest",
+    "https://bluemind-ai-new.onrender.com/api/images/upload-binary",
+    "https://bluemind-ai-new.onrender.com/api/chat/stream",
+  ]);
 });
 
 test("production custom domains remain accepted for same-origin requests", async () => {

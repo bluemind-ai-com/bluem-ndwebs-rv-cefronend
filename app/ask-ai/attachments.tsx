@@ -34,10 +34,21 @@ export function ImageViewer({ file, onClose }: { file: LocalAttachment; onClose:
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const element = dialog.current;
-    element?.showModal(); close.current?.focus();
-    return () => { element?.close(); previous?.focus({ preventScroll: true }); };
+    const previousOverflow = document.documentElement.style.overflow;
+    element?.showModal();
+    document.documentElement.style.overflow = "hidden";
+    close.current?.focus();
+    return () => {
+      element?.close();
+      document.documentElement.style.overflow = previousOverflow;
+      previous?.focus({ preventScroll: true });
+    };
   }, []);
   return createPortal(<dialog ref={dialog} className={styles.viewer} aria-label={`${locale === "ar" ? "عارض الصور" : locale === "sv" ? "Bildvisare" : "Image viewer"}: ${file.name}`} onCancel={event => { event.preventDefault(); onClose(); }} data-no-translate>
+    <div className={styles.viewerSurface} onClick={event => {
+      const target = event.target as HTMLElement;
+      if (!target.closest("img,button")) onClose();
+    }}>
     <TransformWrapper minScale={1} maxScale={5} centerOnInit wheel={{ step: .12 }} doubleClick={{ mode: "toggle" }}>
       {({ zoomIn, zoomOut, resetTransform }) => <>
         <div className={styles.toolbar}><span dir="auto">{file.name}</span>
@@ -52,5 +63,6 @@ export function ImageViewer({ file, onClose }: { file: LocalAttachment; onClose:
         </TransformComponent>
       </>}
     </TransformWrapper>
+    </div>
   </dialog>, document.body);
 }

@@ -1,5 +1,14 @@
-export type Attachment = { name: string; type: string; data: string };
-export type LocalAttachment = Attachment & { id: string; size: number; width?: number; height?: number };
+export type Attachment = {
+  name: string;
+  type: string;
+  data?: string;
+  imageId?: string;
+  url?: string;
+  size?: number;
+  width?: number;
+  height?: number;
+};
+export type LocalAttachment = Attachment & { id: string; size: number; width?: number; height?: number; imageId?: string };
 export const FILE_LIMITS = { count: 4, fileBytes: 2 * 1024 * 1024, totalBytes: 2560 * 1024, bodyBytes: 3700000 };
 export const FILE_TYPES: Record<string, string> = {
   jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf", txt: "text/plain",
@@ -8,8 +17,17 @@ export const FILE_TYPES: Record<string, string> = {
 };
 export const imageAccept = ".jpg,.jpeg,.png,.webp";
 export const documentAccept = ".pdf,.docx,.txt,.xlsx";
-export const attachmentUrl = (file: Attachment) => `data:${file.type};base64,${file.data}`;
-export const wireAttachment = ({ name, type, data }: Attachment): Attachment => ({ name, type, data });
+export const attachmentUrl = (file: Attachment) => file.url || (file.data ? `data:${file.type};base64,${file.data}` : "");
+export const wireAttachment = ({ name, type, data, imageId, url, size, width, height }: Attachment): Attachment => ({
+  name,
+  type,
+  ...(data ? { data } : {}),
+  ...(imageId ? { imageId } : {}),
+  ...(url ? { url } : {}),
+  ...(typeof size === "number" ? { size } : {}),
+  ...(typeof width === "number" ? { width } : {}),
+  ...(typeof height === "number" ? { height } : {}),
+});
 
 export async function readAttachment(file: File, signal: AbortSignal, onProgress: (value: number) => void): Promise<LocalAttachment> {
   const type = FILE_TYPES[file.name.split(".").at(-1)?.toLowerCase() || ""];

@@ -13,10 +13,13 @@ for (const width of [320, 390, 768, 1440]) test(`attachment remove controls and 
     return route.fulfill({ contentType: "application/x-ndjson", body: reply });
   });
   await page.goto("/ask-ai");
+  const cookieReject = page.getByRole("button", { name: "Reject all", exact: true });
+  await cookieReject.waitFor({ state: "visible", timeout: 2500 }).catch(() => {});
+  if (await cookieReject.isVisible().catch(() => false)) await cookieReject.click({ force: true });
   const input = page.getByRole("textbox", { name: "Message", exact: true });
   await input.fill("Please compare the screenshot with this brief.");
-  await page.getByLabel("Upload images", { exact: true }).setInputFiles([fixture("sample.png"), fixture("sample.jpg")]);
-  await page.getByLabel("Upload documents", { exact: true }).setInputFiles([fixture("notes.txt"), fixture("budget.xlsx")]);
+  await page.getByLabel("Add photo / image", { exact: true }).setInputFiles([fixture("sample.png"), fixture("sample.jpg")]);
+  await page.getByLabel("Add file", { exact: true }).setInputFiles([fixture("notes.txt"), fixture("budget.xlsx")]);
   const selected = page.getByLabel("Selected attachments", { exact: true });
   await expect(selected.getByRole("button", { name: /^Remove / })).toHaveCount(4);
   for (const name of ["sample.png", "sample.jpg", "notes.txt", "budget.xlsx"]) {
@@ -57,7 +60,7 @@ for (const width of [320, 390, 768, 1440]) test(`attachment remove controls and 
   const bubble = message.locator("p").locator("..");
   await expect(message).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(message).toHaveCSS("padding", "0px");
-  await expect(bubble).toHaveCSS("background-color", "rgb(237, 243, 250)");
+  await expect(bubble).toHaveCSS("background-color", "rgb(20, 45, 78)");
   await expect(bubble).toHaveCSS("border-radius", "8px");
   await expect(bubble.getByRole("img")).toHaveCount(0);
   await expect(attachments.getByRole("img")).toHaveCount(1);
@@ -73,7 +76,10 @@ for (const width of [320, 390, 768, 1440]) test(`attachment remove controls and 
 test("attachment-only messages have no empty text bubble", async ({ page }) => {
   await page.route("**/api/ai/chat", route => route.fulfill({ contentType: "application/x-ndjson", body: reply }));
   await page.goto("/ask-ai");
-  await page.getByLabel("Upload documents", { exact: true }).setInputFiles(fixture("notes.txt"));
+  const cookieReject = page.getByRole("button", { name: "Reject all", exact: true });
+  await cookieReject.waitFor({ state: "visible", timeout: 2500 }).catch(() => {});
+  if (await cookieReject.isVisible().catch(() => false)) await cookieReject.click({ force: true });
+  await page.getByLabel("Add file", { exact: true }).setInputFiles(fixture("notes.txt"));
   await page.getByRole("button", { name: "Send message", exact: true }).click();
   const message = page.getByRole("article", { name: "Your message", exact: true });
   await expect(message.locator("p")).toHaveCount(0);

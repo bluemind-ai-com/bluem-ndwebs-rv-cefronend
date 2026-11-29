@@ -77,8 +77,8 @@
 .topbar { display: flex; justify-content: flex-end; align-items: center; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px 16px; }
 .chat .mobileMenu { display: none; margin-right: auto; }
 .content { position: relative; min-height: 0; overflow: hidden; }
-.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; opacity: 1; }
-.empty[data-hidden="true"] { opacity: 0; visibility: hidden; pointer-events: none; }
+.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; opacity: 1; transition: opacity 220ms ease, transform 220ms ease, visibility 0s linear 0s; }
+.empty[data-hidden="true"] { opacity: 0; visibility: hidden; transform: translateY(-8px); pointer-events: none; transition-delay: 0s, 0s, 220ms; }
 .empty .brandSymbol { --logo-size: 88px; margin-bottom: 18px; }
 /* Reuse the original symbol while compensating for its transparent canvas padding. */
 .empty .brandSymbol::before { mask-size: calc(88px * 1065 / 896) calc(88px * 1212 / 896); mask-position: calc(88px * -86 / 896) calc(88px * -300 / 896); }
@@ -113,11 +113,15 @@
 .messageScroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; scrollbar-gutter: stable; padding: 16px 28px 28px; visibility: hidden; }
 .messageScroll[data-active="true"] { visibility: visible; }
 .messages { display: flex; flex-direction: column; gap: 20px; width: min(100%, 800px); margin: 0 auto; }
-.message { align-self: flex-end; min-width: 0; max-width: 85%; padding: 14px 18px; border-radius: 8px; background: #edf3fa; }
+.message { align-self: flex-end; min-width: 0; max-width: 85%; padding: 14px 18px; border-radius: 8px; background: #142d4e; color: #fff; }
+.message[data-flight-placeholder="true"] { visibility: hidden; }
+.userMessageFlightLayer { position: fixed; inset: 0; z-index: 220; pointer-events: none; overflow: visible; }
+.userMessageFlight { position: fixed; z-index: 221; box-sizing: border-box; max-width: none; margin: 0; opacity: 0; transform: translate3d(var(--user-message-flight-dx, 0px), var(--user-message-flight-dy, 0px), 0); transition: none; will-change: transform, opacity; }
+.userMessageFlight[data-user-message-flight="moving"] { opacity: 1; transform: translate3d(0, 0, 0); transition: transform 420ms cubic-bezier(.2, .78, .25, 1), opacity 180ms ease-out; }
 .chat .message p { margin: 0; font-size: 15px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .messageText { min-width: 0; max-width: 100%; }
-.message[data-attachments="true"] { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; padding: 0; background: transparent; }
-.message[data-attachments="true"] .messageText { padding: 14px 18px; border-radius: 8px; background: #edf3fa; }
+.message[data-attachments="true"] { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; padding: 0; background: transparent; color: #142d4e; }
+.message[data-attachments="true"] .messageText { max-width: 100%; padding: 14px 18px; border-radius: 8px; background: #142d4e; color: #fff; }
 .assistant { align-self: flex-start; width: 100%; max-width: 100%; padding: 20px 24px; background: transparent; border: 0; border-radius: 0; box-shadow: none; outline: none; }
 .markdown { min-width: 0; font-size: 15px; line-height: 1.75; overflow-wrap: anywhere; }
 .chat .markdown p { white-space: normal; line-height: 1.75; margin: 0 0 14px; }
@@ -151,8 +155,8 @@
 .replyError button { padding: 8px 12px; background: #fff; color: #142d4e; border: 1px solid #e0e5eb; border-radius: 6px; cursor: pointer; }
 .composerArea { width: min(100%, 1016px); min-width: 0; justify-self: center; padding: 16px 28px max(clamp(36px, 6dvh, 64px), env(safe-area-inset-bottom)); }
 .composerWrap { position: relative; min-width: 0; isolation: isolate; }
-.suggestionReveal { display: grid; grid-template-rows: 1fr; opacity: 1; }
-.suggestionReveal[data-hidden="true"] { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+.suggestionReveal { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 240ms ease, opacity 180ms ease, visibility 0s linear 0s; }
+.suggestionReveal[data-hidden="true"] { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition-delay: 0s, 0s, 240ms; }
 .suggestionClip { min-height: 0; overflow: hidden; }
 .suggestions { display: flex; flex-wrap: nowrap; gap: 8px; padding: 4px 4px 14px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #dce3eb transparent; }
 .chat .chip { flex: 0 0 auto; white-space: nowrap; border: 1px solid #e0e5eb; border-radius: 90px; padding: 10px 14px; background: #fff; color: #142d4e; font: inherit; font-size: 14px; font-weight: 400; line-height: 1.4; cursor: pointer; }
@@ -176,7 +180,8 @@
 .attachmentMenu button:hover, .attachmentMenu button:focus-visible { background: #edf5fd; color: #174a87; }
 .attachmentMenu button svg { flex: 0 0 auto; color: #174a87; }
 .attachmentMenu button:disabled { opacity: .5; cursor: not-allowed; }
-.attachmentTray { grid-column: 1 / -1; min-width: 0; }
+.attachmentTray { min-width: 0; margin: 0 0 8px; overflow: hidden; }
+.attachmentTray[data-draft-preview="true"] { padding-inline: 2px; }
 .fileStatus { padding-top: 6px; font-size: 12px; color: #526479; }
 .fileStatus[role="alert"] { color: #a12525; }
 .fileStatus button { background: transparent; border: 0; color: #142d4e; text-decoration: underline; cursor: pointer; }
@@ -272,6 +277,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .empty,
+  .suggestionReveal,
+  .userMessageFlight { transition: none !important; animation: none !important; }
+  .userMessageFlight { opacity: 1; transform: none; }
   .accountFullScreen .drawer,
   .composer,
   .attachmentMenu,
