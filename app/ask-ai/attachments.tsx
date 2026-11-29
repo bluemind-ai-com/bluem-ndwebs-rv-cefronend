@@ -20,9 +20,7 @@ export const AttachmentList = memo(function AttachmentList({ files, onRemove, on
         {/* Private in-memory previews must not pass through an image optimization service. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={attachmentUrl(file)} width={file.width} height={file.height} alt={file.name} draggable={false} />
-      </button> : <div className={styles.file}><FileText size={22} aria-hidden="true" /><div><strong dir="auto">{file.name}</strong><small>{file.name.split(".").at(-1)?.toUpperCase()} · {Math.ceil(file.size / 1024)} KB</small>
-        {file.name.toLowerCase().endsWith(".docx") && <small>{locale === "ar" ? "النص فقط" : locale === "sv" ? "Endast text" : "Text only"}</small>}
-        {file.name.toLowerCase().endsWith(".xlsx") && <small>{locale === "ar" ? "قيم الخلايا فقط" : locale === "sv" ? "Endast cellvärden" : "Cell values only"}</small>}</div></div>}
+      </button> : <div className={styles.file}><FileText size={22} aria-hidden="true" /><div><strong dir="auto">{file.name}</strong></div></div>}
       {onRemove && <button className={styles.remove} type="button" onClick={() => onRemove(file.id)} aria-label={`${locale === "ar" ? "إزالة" : locale === "sv" ? "Ta bort" : "Remove"} ${file.name}`} title={`${locale === "ar" ? "إزالة" : locale === "sv" ? "Ta bort" : "Remove"} ${file.name}`}><X size={16} /></button>}
     </div>)}
   </div>;

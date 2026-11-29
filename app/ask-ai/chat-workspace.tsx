@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Camera, File, Home, ImageIcon, Menu, MessageCircle, MessageSquare, PanelLeftClose, PanelLeftOpen, Plus, Settings, Sparkles, Square, SquarePen, X } from "lucide-react";
+import { ArrowRight, ArrowUp, File, Home, ImageIcon, Menu, MessageCircle, MessageSquare, Mic, MicOff, PanelLeftClose, PanelLeftOpen, Plus, Settings, Sparkles, Square, SquarePen, X } from "lucide-react";
 import { BlueMindLogo } from "../../components/blue-mind-logo";
 import { AI_LIMITS, boundedContext, type AiErrorCode } from "../lib/ai/contract";
 import { ChatRequestError, requestReply } from "../lib/ai/client";
@@ -13,10 +13,11 @@ import { messageCardText, validateMessageCard, type MessageCardContent } from ".
 import styles from "./chat-workspace.module.css";
 import { AttachmentList, ImageViewer } from "./attachments";
 import { FILE_LIMITS, documentAccept, imageAccept, readAttachment, wireAttachment, type LocalAttachment } from "../lib/ai/attachments";
-import { attachmentErrorMessage, chatCopy } from "./chat-copy";
+import { askAiLandingCopy, attachmentErrorMessage, chatCopy } from "./chat-copy";
 import { useLocalization } from "../../components/localization-provider";
 import LanguageSelector from "../../components/language-selector";
 import SiteMenuOverlay from "../../components/site-menu-overlay";
+import { publicNavigationLabels, publicNavigationLinks } from "../../components/public-navigation";
 
 type Message = { id: string; text: string; role: "user" | "assistant"; complete: boolean; stopped?: boolean; feedback?: Feedback; card?: MessageCardContent; attachments?: LocalAttachment[] };
 type GuidedSource = "what-we-build";
@@ -25,6 +26,21 @@ type RunningReply = {
   conversationId: string; controller: AbortController; assistantId: string; replaced?: Message;
   timeout?: number; thinkingTimer?: number; networkDone: boolean; visible: string;
 };
+type SpeechRecognitionResult = { isFinal: boolean; 0: { transcript: string } };
+type SpeechRecognitionResultEvent = Event & { resultIndex: number; results: ArrayLike<SpeechRecognitionResult> };
+type SpeechRecognitionErrorEvent = Event & { error?: string };
+type SpeechRecognitionLike = {
+  lang: string; continuous: boolean; interimResults: boolean; maxAlternatives: number;
+  onstart: (() => void) | null; onresult: ((event: SpeechRecognitionResultEvent) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null; onend: (() => void) | null;
+  start: () => void; stop: () => void; abort: () => void;
+};
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+function speechRecognitionConstructor() {
+  const browserWindow = window as Window & { SpeechRecognition?: SpeechRecognitionConstructor; webkitSpeechRecognition?: SpeechRecognitionConstructor };
+  return browserWindow.SpeechRecognition || browserWindow.webkitSpeechRecognition || null;
+}
 const TEST_SITE = process.env.NEXT_PUBLIC_TEST_SITE === "true" || (typeof window !== "undefined" && (window.location.hostname.includes("-git-test-") || window.location.hostname.endsWith(".test.bluemindwebservice.com")));
 const TEST_STORAGE_KEY = "bluemind-test-ai-conversations";
 const THINKING_MIN_MS = 2000;
@@ -85,12 +101,14 @@ function serverConversation(value: unknown): Conversation | null {
   return { id, title: typeof (value as { title?: unknown }).title === "string" ? (value as { title: string }).title : "Website idea", messages, ...(source ? { source } : {}) };
 }
 
-function History({ conversations, activeId, compact = false, onSelect, onNew, accountAuthenticated, accountMode = false }: {
+function History({ conversations, activeId, compact = false, onSelect, onNew, accountAuthenticated, accountMode = false, showExplore = false, onNavigate }: {
   conversations: Conversation[]; activeId: string | null; compact?: boolean;
   onSelect: (id: string) => void; onNew: () => void; accountAuthenticated: boolean | null; accountMode?: boolean;
+  showExplore?: boolean; onNavigate?: () => void;
 }) {
   const { locale } = useLocalization();
   const copy = chatCopy[locale];
+  const exploreLabels = publicNavigationLabels[locale];
   function startChat() {
     onNew();
   }
@@ -113,12 +131,23 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
         <MessageSquare size={18} aria-hidden="true" /><span hidden={compact}>{conversation.title}</span>
       </button>)}
     </nav>
+    {showExplore && <nav className={styles.exploreNav} aria-label={copy.exploreTitle}>
+      {!compact && <p className={styles.exploreLabel}>{copy.exploreTitle}</p>}
+      {publicNavigationLinks.map(([href], index) => {
+        if (href === "/ask-ai") return null;
+        return <Link key={href} className={styles.exploreItem} href={href} title={exploreLabels[index]} aria-label={exploreLabels[index]} onClick={onNavigate}>
+          <span hidden={compact}>{exploreLabels[index]}</span><ArrowRight size={16} aria-hidden="true" />
+        </Link>;
+      })}
+    </nav>}
   </>;
 }
 
 export default function ChatWorkspace({ available, embedded = false, account = false, accountFullScreen = false, ambientPage = false }: { available: boolean; embedded?: boolean; account?: boolean; accountFullScreen?: boolean; ambientPage?: boolean }) {
   const { locale } = useLocalization();
   const copy = chatCopy[locale];
+  const publicAskAi = ambientPage && !account && !accountFullScreen;
+  const landingCopy = publicAskAi ? askAiLandingCopy[locale] : copy;
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [testStorageReady, setTestStorageReady] = useState(!TEST_SITE);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -138,7 +167,12 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const fileRead = useRef<AbortController | null>(null);
   const imagePicker = useRef<HTMLInputElement>(null);
   const documentPicker = useRef<HTMLInputElement>(null);
-  const cameraPicker = useRef<HTMLInputElement>(null);
+  const speechRecognition = useRef<SpeechRecognitionLike | null>(null);
+  const voiceBase = useRef("");
+  const voiceFinal = useRef("");
+  const voiceLastDraft = useRef("");
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [animatedId, setAnimatedId] = useState<string | null>(null);
   const [thinkingReply, setThinkingReply] = useState<{ id: string; replacedId?: string; ready: boolean } | null>(null);
@@ -152,8 +186,86 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const drawerCloseTimer = useRef<number | null>(null);
   const attachmentArea = useRef<HTMLDivElement>(null);
   const attachmentTrigger = useRef<HTMLButtonElement>(null);
+  const attachmentMenu = useRef<HTMLDivElement>(null);
+  const voiceCanceling = useRef(false);
   const menuId = useId();
   const closeSiteMenu = useCallback(() => setSiteMenuOpen(false), []);
+
+  function cancelDictation() {
+    voiceCanceling.current = true;
+    const recognition = speechRecognition.current;
+    speechRecognition.current = null;
+    try { recognition?.abort(); } catch { /* The browser may already have ended recognition. */ }
+    setVoiceListening(false);
+    setVoiceError("");
+    setDraft(voiceBase.current);
+    voiceFinal.current = "";
+    voiceLastDraft.current = voiceBase.current;
+  }
+
+  function stopDictation() {
+    const recognition = speechRecognition.current;
+    if (!recognition) return;
+    voiceCanceling.current = false;
+    setVoiceListening(false);
+    try { recognition.stop(); } catch { /* The browser may already have stopped recognition. */ }
+  }
+
+  function startDictation() {
+    if (speechRecognition.current) return;
+    const Recognition = speechRecognitionConstructor();
+    if (!Recognition) { setVoiceError(copy.voiceUnsupported); return; }
+    setVoiceError("");
+    voiceCanceling.current = false;
+    voiceBase.current = draft;
+    voiceFinal.current = "";
+    voiceLastDraft.current = draft;
+    let recognition: SpeechRecognitionLike;
+    try { recognition = new Recognition(); } catch { setVoiceError(copy.voiceUnsupported); return; }
+    recognition.lang = locale === "ar" ? "ar-SA" : locale === "sv" ? "sv-SE" : "en-US";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.onstart = () => setVoiceListening(true);
+    recognition.onresult = event => {
+      let interim = "";
+      for (let index = event.resultIndex; index < event.results.length; index++) {
+        const result = event.results[index];
+        const transcript = result[0]?.transcript ?? "";
+        if (result.isFinal) voiceFinal.current += transcript;
+        else interim += transcript;
+      }
+      const transcript = `${voiceFinal.current}${interim}`.trim();
+      const base = voiceBase.current;
+      const separator = base && transcript && !/\s$/.test(base) ? " " : "";
+      const nextDraft = `${base}${separator}${transcript}`;
+      voiceLastDraft.current = nextDraft;
+      setDraft(nextDraft);
+    };
+    recognition.onerror = event => {
+      if (!voiceCanceling.current) {
+        setVoiceError(event.error === "not-allowed" || event.error === "service-not-allowed" ? copy.voiceDenied : event.error === "no-speech" ? copy.voiceNoSpeech : copy.voiceUnsupported);
+        setVoiceListening(false);
+      }
+      if (speechRecognition.current === recognition) speechRecognition.current = null;
+    };
+    recognition.onend = () => {
+      if (speechRecognition.current === recognition) speechRecognition.current = null;
+      setVoiceListening(false);
+      voiceCanceling.current = false;
+    };
+    speechRecognition.current = recognition;
+    try { recognition.start(); } catch {
+      speechRecognition.current = null;
+      setVoiceListening(false);
+      setVoiceError(copy.voiceUnsupported);
+    }
+  }
+
+  function toggleDictation() {
+    if (voiceListening) stopDictation();
+    else startDictation();
+  }
 
   useEffect(() => {
     if (!TEST_SITE) return;
@@ -347,6 +459,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     window.clearTimeout(running?.thinkingTimer);
     running?.controller.abort();
     fileRead.current?.abort();
+    try { speechRecognition.current?.abort(); } catch { /* Recognition is already closed. */ }
+    speechRecognition.current = null;
     clearDrawerCloseTimer();
   }, []);
 
@@ -400,6 +514,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   }, [attachmentsOpen]);
 
   function chooseConversation(id: string | null) {
+    cancelDictation();
     const selected = conversations.find(conversation => conversation.id === id);
     if (id && selected && !selected.messages.length) {
       fileRead.current?.abort(); fileRead.current = null;
@@ -540,7 +655,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
 
   function send() {
     const text = draft.trim();
-    if ((!text && !files.length) || text.length > AI_LIMITS.messageChars || request.current || fileRead.current) return;
+    if ((!text && !files.length) || text.length > AI_LIMITS.messageChars || request.current || fileRead.current || voiceListening) return;
     followBottom();
     const message: Message = { id: crypto.randomUUID(), text, role: "user", complete: true, ...(files.length ? { attachments: files } : {}) };
     const id = activeId ?? crypto.randomUUID();
@@ -618,7 +733,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         && message.text.length + messageCardText(card).length + 2 <= AI_LIMITS.assistantChars ? { ...message, card } : message) } : conversation));
   }
 
-  const historyProps = { conversations, activeId, onSelect: chooseConversation, onNew: () => chooseConversation(null), accountAuthenticated };
+  const historyProps = { conversations, activeId, onSelect: chooseConversation, onNew: () => chooseConversation(null), accountAuthenticated, showExplore: publicAskAi, onNavigate: publicAskAi ? closeDrawer : undefined };
   const thinkingIndicator = <div key={`thinking-${animatedId}`} className={styles.assistant} role="status" aria-label={copy.thinking}>
     <div className={styles.thinkingIndicator} data-ready={contentArrived && thinkingReply?.ready} aria-hidden="true"><span className={styles.thinkingDot} /></div>
   </div>;
@@ -665,6 +780,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
           <button className={`${styles.iconControl} ${accountFullScreen ? styles.accountMenuButton : styles.mobileMenu}`} type="button" aria-label={siteMenuOpen ? copy.closeSidebar : copy.menu} title={siteMenuOpen ? copy.closeSidebar : copy.menu} aria-expanded={siteMenuOpen} aria-controls="site-navigation-panel" onClick={() => setSiteMenuOpen(open => !open)}><Menu size={21} aria-hidden="true" /></button>
         </> : accountFullScreen ? <>
           <button className={`${styles.iconControl} ${styles.accountMenuButton}`} type="button" aria-label={drawerOpen ? copy.closeSidebar : copy.menu} title={drawerOpen ? copy.closeSidebar : copy.menu} aria-expanded={drawerOpen} aria-controls="ai-chat-history" onClick={drawerOpen ? closeDrawer : openDrawer}><Menu size={21} aria-hidden="true" /></button>
+        </> : publicAskAi ? <>
+          <button className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} onClick={openDrawer}><Menu size={22} /></button>
         </> : <>
           <button className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} onClick={openDrawer}><Menu size={22} /></button>
           <Link href="/" className={styles.iconControl} aria-label={copy.close} title={copy.close} onNavigate={event => {
@@ -675,14 +792,14 @@ export default function ChatWorkspace({ available, embedded = false, account = f
 
       <div className={styles.content}>
         <div className={styles.empty} data-hidden={hasMessages} aria-hidden={hasMessages} inert={hasMessages}>
-          <BlueMindLogo className={styles.brandSymbol} solid priority />
+          {!publicAskAi && <BlueMindLogo className={styles.brandSymbol} solid priority />}
           <h1>BlueMind AI</h1>
-          {TEST_SITE
+          {TEST_SITE && !publicAskAi
             ? <div className={styles.welcomeLineViewport} aria-live="polite">
               <p className={styles.welcomeLine} dir={locale === "ar" ? "rtl" : "ltr"}>{testWelcomeLines[locale][welcomeIndex]}</p>
             </div>
-            : <p>{copy.heading}</p>}
-          {!TEST_SITE && <p className={styles.emptyIntro}>{copy.intro}</p>}
+            : <p>{landingCopy.heading}</p>}
+          {!TEST_SITE && !publicAskAi && <p className={styles.emptyIntro}>{copy.intro}</p>}
         </div>
         <div ref={history} className={styles.messageScroll} data-active={hasMessages} tabIndex={hasMessages ? 0 : -1} aria-label={copy.message}>
           <div ref={messageList} className={styles.messages} role="log" aria-label={copy.conversation} aria-live="polite" aria-relevant="additions text">
@@ -704,37 +821,39 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       <div className={styles.composerArea}>
         <div className={styles.suggestionReveal} data-hidden={hasMessages} aria-hidden={hasMessages} inert={hasMessages}>
           <div className={styles.suggestionClip}><div className={styles.suggestions}>
-            {copy.suggestions.map(suggestion => <button className={styles.chip} key={suggestion} type="button" onClick={() => { setDraft(suggestion); input.current?.focus(); }}>{suggestion}</button>)}
+            {landingCopy.suggestions.map(suggestion => <button className={styles.chip} key={suggestion} type="button" onClick={() => { setDraft(suggestion); input.current?.focus(); }}>{suggestion}</button>)}
           </div></div>
         </div>
         <div className={styles.composerWrap}>
-        <form ref={composer} className={styles.composer} data-files={files.length > 0} onSubmit={event => { event.preventDefault(); send(); }}>
+        <form ref={composer} className={styles.composer} data-files={files.length > 0} data-voice-listening={voiceListening || undefined} onSubmit={event => { event.preventDefault(); send(); }}>
           {files.length > 0 && <div className={styles.attachmentTray}><AttachmentList files={files} onRemove={id => setFiles(current => current.filter(file => file.id !== id))} onOpen={setViewing} /></div>}
           <input ref={imagePicker} type="file" accept={imageAccept} multiple hidden aria-label={copy.addImage} onChange={event => { void selectFiles(event.target.files); event.target.value = ""; }} />
           <input ref={documentPicker} type="file" accept={documentAccept} multiple hidden aria-label={copy.addFile} onChange={event => { void selectFiles(event.target.files); event.target.value = ""; }} />
-          <input ref={cameraPicker} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden aria-label={copy.takePhoto} onChange={event => { void selectFiles(event.target.files); event.target.value = ""; }} />
           <div className={styles.attachmentArea} ref={attachmentArea}>
             <button ref={attachmentTrigger} className={styles.iconControl} type="button" aria-label={copy.addAttachment} title={copy.addAttachment} aria-expanded={attachmentsOpen} aria-controls={menuId} onClick={() => setAttachmentsOpen(value => !value)}><Plus size={22} /></button>
-            {attachmentsOpen && <div className={styles.attachmentMenu} id={menuId} role="group" aria-label={copy.addAttachment}>
-              <button type="button" disabled={preparing !== null} onClick={() => cameraPicker.current?.click()}><Camera size={18} />{copy.takePhoto}</button>
-              <button type="button" disabled={preparing !== null} onClick={() => documentPicker.current?.click()}><File size={18} />{copy.addFile}</button>
-              <button type="button" disabled={preparing !== null} onClick={() => imagePicker.current?.click()}><ImageIcon size={18} />{copy.addImage}</button>
-              {!TEST_SITE && <p>{copy.attachmentInfo}</p>}
+            {attachmentsOpen && <div ref={attachmentMenu} className={styles.attachmentMenu} id={menuId} role="menu" aria-label={copy.addAttachment}>
+              <button role="menuitem" type="button" disabled={preparing !== null} onClick={() => { setAttachmentsOpen(false); imagePicker.current?.click(); }}><ImageIcon size={18} />{copy.addImage}</button>
+              <button role="menuitem" type="button" disabled={preparing !== null} onClick={() => { setAttachmentsOpen(false); documentPicker.current?.click(); }}><File size={18} />{copy.addFile}</button>
             </div>}
           </div>
           <textarea ref={input} className={styles.input} rows={1} aria-label={copy.message} placeholder={copy.placeholder} value={draft}
             maxLength={AI_LIMITS.messageChars}
-            onChange={event => setDraft(event.target.value)} onKeyDown={event => {
+            onChange={event => { if (voiceListening && event.target.value !== voiceLastDraft.current) { voiceBase.current = event.target.value; voiceFinal.current = ""; voiceLastDraft.current = event.target.value; } setVoiceError(""); setDraft(event.target.value); }} onKeyDown={event => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); }
             }} />
+          <button className={styles.voiceControl} data-listening={voiceListening || undefined} type="button" aria-label={voiceListening ? copy.stopDictation : copy.startDictation} title={voiceListening ? copy.stopDictation : copy.startDictation} aria-pressed={voiceListening} onClick={toggleDictation}>
+            {voiceListening ? <MicOff size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
+          </button>
           {pendingId !== null
             ? <button key="stop" className={styles.primarySend} type="button" onClick={stopReply} aria-label={copy.stopResponse} title={copy.stopResponse}><Square size={16} fill="currentColor" aria-hidden="true" /></button>
-            : <button key="send" className={styles.primarySend} type="submit" disabled={(!draft.trim() && !files.length) || preparing !== null} aria-label={copy.sendMessage} title={copy.sendMessage}><ArrowUp size={21} aria-hidden="true" /></button>}
+            : <button key="send" className={styles.primarySend} type="submit" disabled={(!draft.trim() && !files.length) || preparing !== null || voiceListening} aria-label={copy.sendMessage} title={copy.sendMessage}><ArrowUp size={21} aria-hidden="true" /></button>}
         </form>
         </div>
         {preparing !== null && <div className={styles.fileStatus} role="status">{copy.preparing}: {preparing}% <button type="button" onClick={() => { fileRead.current?.abort(); fileRead.current = null; setPreparing(null); }}>{copy.cancel}</button></div>}
         {fileError && <div className={styles.fileStatus} role="alert">{fileError}</div>}
-        {!TEST_SITE && <p className={styles.status} role="status">{available ? copy.availableStatus : copy.unavailableStatus}</p>}
+        {voiceListening && <div className={styles.voiceStatus} role="status" aria-live="polite"><span className={styles.voicePulse} aria-hidden="true" />{copy.listening}<button type="button" onClick={cancelDictation}>{copy.cancelDictation}</button></div>}
+        {voiceError && <div className={styles.voiceStatus} role="alert">{voiceError}</div>}
+        {!TEST_SITE && !publicAskAi && <p className={styles.status} role="status">{available ? copy.availableStatus : copy.unavailableStatus}</p>}
       </div>
     </main>
     {TEST_SITE && <SiteMenuOverlay open={siteMenuOpen} onClose={closeSiteMenu} currentPath={accountFullScreen ? "/blue-mind-ai" : "/ask-ai"} titleOverride="BlueMind AI" side={locale === "ar" ? "right" : "left"} />}

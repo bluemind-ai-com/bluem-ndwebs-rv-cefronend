@@ -247,6 +247,23 @@ body [data-site-menu-page] {
   background-image: none !important;
 }
 
+/* The public AI landing page keeps a shorter, softer top wash and a white
+ * lower surface so the composer is not sitting on a second blue band. */
+body .site-ambient-shell.ai-ambient {
+  background: #ffffff;
+}
+
+body .site-ambient-shell.ai-ambient::before {
+  height: min(460px, 44vh);
+  background: linear-gradient(
+    180deg,
+    rgba(23, 74, 135, .88) 0%,
+    rgba(47, 143, 205, .64) 28%,
+    rgba(121, 197, 255, .34) 60%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
 body:not([data-locale="ar"]) :where(h1, h2, h3):not([data-no-translate], [data-no-translate] *, [aria-hidden="true"], [aria-hidden="true"] *) {
   font-family: var(--font-body-family) !important;
   font-weight: 750;

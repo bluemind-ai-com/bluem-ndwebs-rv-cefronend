@@ -55,7 +55,7 @@ export const packages: QuotePackage[] = [
       { title: "Client responsibility", items: ["Provide the logo, images, copy, business information, approved translations and required service accounts."] },
       { title: "Not included", items: ["Online payments, bookings, a store, customer accounts or a generative AI assistant."] },
     ],
-    cta: "Choose Showcase",
+    cta: "Choose This Plan",
     visibleFeatures: 6,
   },
   {
@@ -129,7 +129,7 @@ export const packages: QuotePackage[] = [
       { title: "Client responsibility", items: ["Provide content, images, prices, translations, booking and cancellation policies, service accounts and manage the business after handover."] },
       { title: "Not included", items: ["A product store, inventory and shipping; a generative AI assistant; custom POS or accounting integrations. Custom integrations and out-of-scope extensions are quoted separately."] },
     ],
-    cta: "Choose Business",
+    cta: "Choose This Plan",
     recommended: true,
     visibleFeatures: 6,
   },
@@ -228,7 +228,7 @@ export const packages: QuotePackage[] = [
       { title: "Client responsibility", items: ["Add and manage products, images, descriptions, prices, inventory and translations; approve store policies; prepare payment, shipping, AI and other service accounts; and manage orders, shipping and customer service after handover."] },
       { title: "Not included", items: ["Product entry or photography, daily store operations, advertising campaigns, fulfilment or human customer support. Service booking systems and custom POS or accounting integrations are quoted separately."] },
     ],
-    cta: "Choose Online Store",
+    cta: "Choose This Plan",
     visibleFeatures: 6,
   },
 ];

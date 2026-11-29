@@ -6,26 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandLockup } from "./brand-lockup";
 import { useLocalization } from "./localization-provider";
 import { AiComingSoonLink, ComingSoonLink } from "./ai-coming-soon";
+import { publicNavigationLabels, publicNavigationLinks } from "./public-navigation";
 import styles from "./site-menu-overlay.module.css";
-
-const links = [
-  ["/", "Home"],
-  ["/ask-ai", "BlueMind AI"],
-  ["/about", "About Us"],
-  ["/how-we-work", "How We Work"],
-  ["/services", "Services"],
-  ["/templates", "Website Templates"],
-  ["/care", "Subscriptions"],
-  ["/contact", "Contact Us"],
-  ["/quote", "Pricing"],
-  ["/security", "Security"],
-] as const;
-
-const localizedLinks = {
-  en: ["Home", "BlueMind AI", "About Us", "How We Work", "Services", "Website Templates", "Subscriptions", "Contact Us", "Pricing", "Security"],
-  sv: ["Hem", "BlueMind AI", "Om oss", "Så arbetar vi", "Tjänster", "Webbplatsmallar", "Prenumerationer", "Kontakta oss", "Priser", "Säkerhet"],
-  ar: ["الرئيسية", "BlueMind AI", "من نحن", "كيف نعمل", "الخدمات", "قوالب المواقع", "الاشتراكات", "تواصل معنا", "الأسعار", "الأمان"],
-} as const;
 
 const panelText = {
   en: { close: "Close", title: "Menu", navigation: "Main navigation", signIn: "Sign in" },
@@ -57,8 +39,8 @@ export default function SiteMenuOverlay({ open, onClose, scrollPosition, current
   const [entered, setEntered] = useState(open);
   const rtl = locale === "ar";
   const text = panelText[locale];
-  const labels = localizedLinks[locale];
-  const visibleLinks = links;
+  const labels = publicNavigationLabels[locale];
+  const visibleLinks = publicNavigationLinks;
 
   const requestClose = useCallback(() => {
     if (closeRequested.current) return;
@@ -174,7 +156,7 @@ export default function SiteMenuOverlay({ open, onClose, scrollPosition, current
           <nav className={styles.linkList} aria-label={text.navigation}>
             {visibleLinks.map(([href], index) => {
               if (matchesCurrentPath(href, currentPath)) return null;
-              const originalIndex = links.findIndex(([candidate]) => candidate === href);
+              const originalIndex = publicNavigationLinks.findIndex(([candidate]) => candidate === href);
               const kind = href === "/quote" ? "pricing" : href === "/care" ? "subscriptions" : null;
               const content = <><span>{labels[originalIndex]}</span><ArrowRight size={20} aria-hidden="true" /></>;
               return kind ? (
