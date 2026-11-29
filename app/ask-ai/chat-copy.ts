@@ -42,6 +42,16 @@ export type ChatCopy = {
   voiceUnsupported: string;
   voiceDenied: string;
   voiceNoSpeech: string;
+  voiceConnecting?: string;
+  voiceRecording?: string;
+  voiceFinalizing?: string;
+  voiceNoDevice?: string;
+  voiceUnavailable?: string;
+  voiceOffline?: string;
+  voiceService?: string;
+  voiceReady?: string;
+  resumeDictation?: string;
+  clearDictation?: string;
   placeholder: string;
   sendMessage: string;
   stopResponse: string;
@@ -190,7 +200,51 @@ const localizedAr: ChatCopy = {
   cancel: "\u0625\u0644\u063a\u0627\u0621",
 };
 
-export const chatCopy: Record<Locale, ChatCopy> = { en, sv: localizedSv, ar: localizedAr };
+type VoiceCopy = Required<Pick<ChatCopy, "voiceConnecting" | "voiceRecording" | "voiceFinalizing" | "voiceNoDevice" | "voiceUnavailable" | "voiceOffline" | "voiceService" | "voiceReady" | "resumeDictation" | "clearDictation">>;
+
+function withVoiceCopy(copy: ChatCopy, locale: Locale): ChatCopy & VoiceCopy {
+  if (locale === "ar") return {
+    ...copy,
+    voiceConnecting: "جارٍ الاتصال بخدمة التفريغ…",
+    voiceRecording: "جارٍ الاستماع",
+    voiceFinalizing: "جارٍ إكمال النص…",
+    voiceNoDevice: "لم يتم العثور على ميكروفون.",
+    voiceUnavailable: "الميكروفون غير متاح حالياً. أغلق التطبيقات الأخرى وحاول مجدداً.",
+    voiceOffline: "تحقق من اتصال الإنترنت وحاول مجدداً.",
+    voiceService: "تعذر الاتصال بخدمة الإملاء. حاول مجدداً.",
+    voiceReady: "يمكنك مراجعة النص أو متابعة الإملاء.",
+    resumeDictation: "متابعة الإملاء",
+    clearDictation: "مسح النص",
+  };
+  if (locale === "sv") return {
+    ...copy,
+    voiceConnecting: "Ansluter till transkribering…",
+    voiceRecording: "Lyssnar",
+    voiceFinalizing: "Slutför texten…",
+    voiceNoDevice: "Ingen mikrofon hittades.",
+    voiceUnavailable: "Mikrofonen är inte tillgänglig. Stäng andra appar och försök igen.",
+    voiceOffline: "Kontrollera internetanslutningen och försök igen.",
+    voiceService: "Det gick inte att ansluta till dikteringstjänsten. Försök igen.",
+    voiceReady: "Granska texten eller fortsätt diktera.",
+    resumeDictation: "Fortsätt diktera",
+    clearDictation: "Rensa text",
+  };
+  return {
+    ...copy,
+    voiceConnecting: "Connecting to transcription…",
+    voiceRecording: "Listening",
+    voiceFinalizing: "Finishing the text…",
+    voiceNoDevice: "No microphone was found.",
+    voiceUnavailable: "The microphone is unavailable. Close other apps and try again.",
+    voiceOffline: "Check your internet connection and try again.",
+    voiceService: "The dictation service could not be reached. Please try again.",
+    voiceReady: "Review the text or continue dictating.",
+    resumeDictation: "Resume dictation",
+    clearDictation: "Clear text",
+  };
+}
+
+export const chatCopy: Record<Locale, ChatCopy & VoiceCopy> = { en: withVoiceCopy(en, "en"), sv: withVoiceCopy(localizedSv, "sv"), ar: withVoiceCopy(localizedAr, "ar") };
 
 export const askAiLandingCopy: Record<Locale, Pick<ChatCopy, "heading" | "suggestions">> = {
   en: {
