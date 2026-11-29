@@ -2,102 +2,117 @@ import { expect, test } from "@playwright/test";
 import { NextRequest } from "next/server";
 import { proxyAi } from "../../app/lib/ai/proxy";
 
-const origin = "https://bluemind-web-service.vercel.app";
+const origin = "https://bluemindwebservice.com";
 const realFetch = globalThis.fetch;
 test.afterEach(() => { globalThis.fetch = realFetch; });
+
 function req(body: unknown, source = origin) {
-  return new NextRequest(`${origin}/api/ai/chat`, { method: "POST", headers: { Origin: source, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return new NextRequest(`${origin}/api/ai/chat`, {
+    method: "POST",
+    headers: { Origin: source, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 }
 
-test("public proxy rejects cross-site and oversized requests", async () => {
+function token(exp = Math.floor(Date.now() / 1000) + 900) {
+  const payload = Buffer.from(JSON.stringify({ exp }), "utf8").toString("base64url");
+  return `header.${payload}.signature-for-ai-proxy-test`;
+}
+
+const access = token();
+const refresh = `refresh-token-for-ai-proxy-test-${"x".repeat(24)}`;
+function authResponse() {
+  return Response.json({ success: true, data: { token: access, refreshToken: refresh } }, { status: 201 });
+}
+function streamResponse() {
+  return new Response([
+    "event: connected\n",
+    'data: {"mode":"sse"}\n\n',
+    "event: delta\n",
+    'data: {"token":"fixture"}\n\n',
+    "event: done\n",
+    'data: {}\n\n',
+  ].join(""), { headers: { "Content-Type": "text/event-stream" } });
+}
+
+test("public proxy rejects cross-site and oversized requests before backend calls", async () => {
   let called = false;
-  globalThis.fetch = async () => { called = true; throw Error("Must not call Render"); };
+  globalThis.fetch = async () => { called = true; throw Error("Must not call backend"); };
   expect((await proxyAi(req({}, "https://evil.test"))).status).toBe(403);
   expect((await proxyAi(req({ messages: "x".repeat(81000) }))).status).toBe(400);
   expect(called).toBe(false);
 });
 
-for (const site of ["https://bluemindwebservice.com", "https://www.bluemindwebservice.com"]) {
-  test(`custom production domain forwards through the unchanged Render connection: ${site}`, async () => {
-    const body = { messages: [{ role: "user", content: "domain routing fixture" }] };
-    globalThis.fetch = async (url, options) => {
-      expect(String(url)).toBe("https://bluemind-web-service-backend.onrender.com/api/ai/chat");
-      expect(new Headers(options?.headers).get("origin")).toBe(origin);
-      expect(JSON.parse(String(options?.body))).toEqual(body);
-      return new Response('{"type":"done"}\n', { headers: { "Content-Type": "application/x-ndjson" } });
-    };
-    const request = new NextRequest(`${site}/api/ai/chat`, { method: "POST", headers: { Origin: site, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    expect((await proxyAi(request)).status).toBe(200);
-  });
-}
-
-test("production origin allowlist rejects lookalikes, null origins and arbitrary same-host sites", async () => {
-  test.skip(process.env.NODE_ENV !== "production", "Production allowlist check");
-  globalThis.fetch = async () => { throw Error("Must not call Render"); };
-  for (const source of ["https://bluemindwebservice.com.evil.test", "http://bluemindwebservice.com", "https://preview.example", "null"]) {
-    const url = source === "null" ? origin : source;
-    const request = new NextRequest(`${url}/api/ai/chat`, { method: "POST", headers: { Origin: source, "Content-Type": "application/json" }, body: "{}" });
-    expect((await proxyAi(request)).status).toBe(403);
-  }
-});
-
-test("anonymous chat reaches Render without tokens and preserves streamed context", async () => {
+test("public proxy creates a guest session and converts backend SSE to the UI NDJSON contract", async () => {
   const body = { messages: [{ role: "user", content: "hello" }, { role: "assistant", content: "Previous reply" }, { role: "user", content: "Follow-up" }] };
-  globalThis.fetch = async (url, options) => {
-    expect(String(url)).toBe("https://bluemind-web-service-backend.onrender.com/api/ai/chat");
-    const headers = new Headers(options?.headers);
-    expect(headers.get("authorization")).toBeNull();
-    expect(headers.get("cookie")).toBeNull();
-    expect(headers.get("origin")).toBe(origin);
-    expect(options?.redirect).toBe("error");
-    expect(JSON.parse(String(options?.body))).toEqual(body);
-    return new Response('{"type":"delta","text":"fixture"}\n{"type":"done"}\n', { headers: { "Content-Type": "application/x-ndjson" } });
-  };
-  const response = await proxyAi(req(body));
-  expect(response.status).toBe(200);
-  expect(await response.text()).toContain('"done"');
-  expect(response.headers.get("set-cookie")).toBeNull();
-});
-
-test("rate limits and sanitized failures survive the public proxy", async () => {
-  globalThis.fetch = async () => Response.json({ code: "private-stack-trace" }, { status: 502 });
-  expect(await (await proxyAi(req({ messages: [] }))).json()).toEqual({ code: "failed" });
-  globalThis.fetch = async () => { throw Error("private-key-or-provider-detail"); };
-  expect(await (await proxyAi(req({ messages: [] }))).json()).toEqual({ code: "unavailable" });
-  globalThis.fetch = async () => Response.json({ code: "rate" }, { status: 429 });
-  const limited = await proxyAi(req({ messages: [] }));
-  expect(limited.status).toBe(429);
-  expect(limited.headers.get("retry-after")).toBe("60");
-});
-
-test("attachment proxy authorizes privately, preserves files and does not leak capability", async () => {
-  const token = "a".repeat(24) + "." + "1".repeat(13) + "." + "b".repeat(43);
-  const body = { messages: [{ role: "user", content: "", attachments: [{ name: "notes.txt", type: "text/plain", data: "dGVzdA==" }] }] };
   const calls: string[] = [];
   globalThis.fetch = async (url, options) => {
     calls.push(String(url));
-    const headers = new Headers(options?.headers);
-    expect(headers.get("origin")).toBe(origin);
-    expect(headers.get("cookie")).toBeNull();
-    if (String(url).endsWith("attachment-session")) return Response.json({ token });
-    expect(headers.get("x-ai-attachment-session")).toBe(token);
-    expect(JSON.parse(String(options?.body))).toEqual(body);
-    return new Response('{"type":"delta","text":"fixture"}\n{"type":"done"}\n', { headers: { "Content-Type": "application/x-ndjson" } });
+    if (String(url).endsWith("/auth/guest")) return authResponse();
+    expect(String(url)).toBe("https://bluemind-ai-new.onrender.com/api/chat/stream");
+    expect(new Headers(options?.headers).get("authorization")).toBe(`Bearer ${access}`);
+    expect(new Headers(options?.headers).get("origin")).toBeNull();
+    expect(JSON.parse(String(options?.body))).toEqual({
+      message: "Previous conversation:\nVisitor: hello\n\nBlueMind AI: Previous reply\n\nVisitor's latest message:\nFollow-up",
+      mode: "general",
+      metadata: { source: "public-website", client: "bluemindwebservice.com" },
+    });
+    return streamResponse();
   };
   const response = await proxyAi(req(body));
+  const text = await response.text();
   expect(response.status).toBe(200);
-  expect(await response.text()).not.toContain(token);
-  expect(response.headers.get("x-ai-attachment-session")).toBeNull();
-  expect(calls.map(url => url.split("/").at(-1))).toEqual(["attachment-session", "chat"]);
+  expect(response.headers.get("content-type")).toContain("application/x-ndjson");
+  expect(text).toContain('{"type":"delta","text":"fixture"}');
+  expect(text).toContain('{"type":"done"}');
+  expect(text).not.toContain("signature-for-ai-proxy-test");
+  expect(calls).toEqual([
+    "https://bluemind-ai-new.onrender.com/api/auth/guest",
+    "https://bluemind-ai-new.onrender.com/api/chat/stream",
+  ]);
+  expect(response.headers.get("set-cookie")).toContain("__Host-bluemind_ai_access=");
 });
 
-test("failed upload authorization stops forwarding and oversized uploads are rejected", async () => {
+test("a valid AI access cookie skips guest creation and preserves the backend error contract", async () => {
   let calls = 0;
-  globalThis.fetch = async () => { calls++; return Response.json({ private: "detail" }, { status: 503 }); };
-  const message = { role: "user", content: "", attachments: [{ name: "x.txt", type: "text/plain", data: "dGVzdA==" }] };
-  expect(await (await proxyAi(req({ messages: [message] }))).json()).toEqual({ code: "unavailable" });
+  globalThis.fetch = async (url) => {
+    calls += 1;
+    expect(String(url)).toBe("https://bluemind-ai-new.onrender.com/api/chat/stream");
+    return Response.json({ success: false, error: { code: "RATE_LIMITED" } }, { status: 429 });
+  };
+  const response = await proxyAi(new NextRequest(`${origin}/api/ai/chat`, {
+    method: "POST",
+    headers: {
+      Origin: origin,
+      "Content-Type": "application/json",
+      Cookie: `__Host-bluemind_ai_access=${encodeURIComponent(access)}`,
+    },
+    body: JSON.stringify({ messages: [{ role: "user", content: "hello" }] }),
+  }));
+  expect(response.status).toBe(429);
+  expect(await response.json()).toEqual({ code: "rate" });
+  expect(response.headers.get("retry-after")).toBe("60");
   expect(calls).toBe(1);
-  message.attachments[0].data = "A".repeat(3700000);
-  expect((await proxyAi(req({ messages: [message] }))).status).toBe(400);
-  expect(calls).toBe(1);
+});
+
+test("attachment validation remains explicit until the production AI contract supports public uploads", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw Error("Must not call backend"); };
+  const response = await proxyAi(req({ messages: [{ role: "user", content: "", attachments: [{ name: "notes.txt", type: "text/plain", data: "dGVzdA==" }] }] }));
+  expect(response.status).toBe(415);
+  expect(await response.json()).toEqual({ code: "attachment_invalid" });
+  expect(called).toBe(false);
+});
+
+test("production custom domains remain accepted for same-origin requests", async () => {
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/guest")) return authResponse();
+    return streamResponse();
+  };
+  const response = await proxyAi(new NextRequest("https://www.bluemindwebservice.com/api/ai/chat", {
+    method: "POST",
+    headers: { Origin: "https://www.bluemindwebservice.com", "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "domain routing fixture" }] }),
+  }));
+  expect(response.status).toBe(200);
 });

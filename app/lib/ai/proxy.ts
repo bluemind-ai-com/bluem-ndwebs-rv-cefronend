@@ -99,7 +99,7 @@ function promptFromTurns(messages: unknown) {
   const turns = messages.filter((item): item is { role: "user" | "assistant"; content: string; attachments?: unknown[] } => Boolean(item && typeof item === "object"
     && (((item as { role?: unknown }).role === "user") || (item as { role?: unknown }).role === "assistant")
     && typeof (item as { content?: unknown }).content === "string"
-    && Boolean((item as { content: string }).content.trim())));
+    && (Boolean((item as { content: string }).content.trim()) || Boolean((item as { attachments?: unknown[] }).attachments?.length))));
   if (turns.length !== messages.length || turns[0]?.role !== "user" || turns.at(-1)?.role !== "user") return null;
   if (turns.some(turn => turn.attachments?.length)) return "__ATTACHMENTS__";
   const latest = turns.at(-1)!.content.trim();
