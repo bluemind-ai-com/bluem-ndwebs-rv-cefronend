@@ -12,9 +12,9 @@ import CategoryDemoViewer from "./category-demo";
 import { demoCategories, type DemoCategoryId } from "./category-demo-data";
 import styles from "./what-we-do.module.css";
 
-const titles = { en: "What We Do", ar: "Ø´Ùˆ Ù…Ù†Ø¹Ù…Ù„ØŸ", sv: "Vad vi gÃ¶r" } as const;
-const subtitles = { en: "We build websites for your business.", ar: "Ù†Ø¨Ù†ÙŠ Ù…ÙˆØ§Ù‚Ø¹ Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠØ© Ù„Ø´Ø±ÙƒØªÙƒ.", sv: "Vi bygger webbplatser fÃ¶r ditt fÃ¶retag." } as const;
-const introCtas = { en: "Get started today", ar: "Ø§Ø¨Ø¯Ø£ Ø§Ù„ÙŠÙˆÙ…", sv: "Kom igÃ¥ng idag" } as const;
+const titles = { en: "What We Do", ar: "شو منعمل؟", sv: "Vad vi gör" } as const;
+const subtitles = { en: "We build websites for your business.", ar: "نبني مواقع إلكترونية لشركتك.", sv: "Vi bygger webbplatser för ditt företag." } as const;
+const introCtas = { en: "Get started today", ar: "ابدأ اليوم", sv: "Kom igång idag" } as const;
 const exampleTitles = { en: "Website Examples", ar: "\u0623\u0645\u062b\u0644\u0629 \u0645\u0648\u0627\u0642\u0639", sv: "Exempel p\u00e5 webbplatser" } as const;
 
 export default function WhatWeDo() {
