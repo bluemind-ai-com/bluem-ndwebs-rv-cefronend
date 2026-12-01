@@ -51,12 +51,12 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
   const [languageOpen, setLanguageOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const pointerTypeRef = useRef("");
   const languageToggleRef = useRef<HTMLButtonElement>(null);
   const languageRef = useRef<HTMLDivElement>(null);
   const dropdownCloseTimer = useRef<number | null>(null);
-  const [activeDropdown, setActiveDropdown] = useState<DesktopMenuId | null>(null);
-  const [panelIndex, setPanelIndex] = useState(0);
-  const [switching, setSwitching] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const selectedLanguage = languages.find((language) => language.code === locale) ?? languages[0];
   const languageText = languageUi[locale];
   const textEffects = activePath === "/";
@@ -67,27 +67,25 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
     dropdownCloseTimer.current = null;
   };
 
-  const openDropdown = (id: DesktopMenuId) => {
+  const openDropdown = () => {
     clearDropdownTimer();
     setLanguageOpen(false);
     onMenuOpenChange(false);
-    setSwitching(activeDropdown !== null);
-    setPanelIndex(desktopNavGroups.findIndex(group => group.id === id));
-    setActiveDropdown(id);
+    setDropdownOpen(true);
   };
 
   const scheduleDropdownClose = () => {
     clearDropdownTimer();
     dropdownCloseTimer.current = window.setTimeout(() => {
       dropdownCloseTimer.current = null;
-      setActiveDropdown(null);
+      setDropdownOpen(false);
     }, 180);
   };
 
-  const focusDropdownItem = (id: DesktopMenuId, index = 0) => {
-    const menu = document.getElementById(`desktop-dropdown-${id}`);
-    const links = menu ? Array.from(menu.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]')) : [];
-    links[Math.max(0, Math.min(index, links.length - 1))]?.focus({ preventScroll: true });
+  const focusDropdownItem = (index = 0) => {
+    const menu = document.getElementById("header-navigation");
+    const links = menu ? Array.from(menu.querySelectorAll<HTMLAnchorElement>("a[href]")) : [];
+    links.at(index)?.focus({ preventScroll: true });
   };
 
   useEffect(() => {
@@ -111,22 +109,22 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
     onMenuOpenChange(false);
     setLanguageOpen(false);
     clearDropdownTimer();
-    setActiveDropdown(null);
+    setDropdownOpen(false);
     setScrolled(window.scrollY > 8);
   }, [activePath, onMenuOpenChange]);
 
   useEffect(() => () => clearDropdownTimer(), []);
 
   useEffect(() => {
-    if (!activeDropdown) return;
+    if (!dropdownOpen) return;
     const closeOnOutsidePointer = (event: PointerEvent) => {
-      if (!headerRef.current?.contains(event.target as Node)) setActiveDropdown(null);
+      if (!headerRef.current?.contains(event.target as Node)) setDropdownOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      const id = activeDropdown;
-      setActiveDropdown(null);
-      window.requestAnimationFrame(() => document.getElementById(`desktop-nav-trigger-${id}`)?.focus());
+      clearDropdownTimer();
+      setDropdownOpen(false);
+      menuToggleRef.current?.focus();
     };
     document.addEventListener("pointerdown", closeOnOutsidePointer);
     document.addEventListener("keydown", closeOnEscape);
@@ -134,7 +132,7 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
       document.removeEventListener("pointerdown", closeOnOutsidePointer);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [activeDropdown]);
+  }, [dropdownOpen]);
 
   useEffect(() => {
     if (!languageOpen) return;
@@ -160,73 +158,15 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
     <header ref={headerRef} className={styles.header} data-scrolled={scrolled} onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) {
         clearDropdownTimer();
-        setActiveDropdown(null);
+        setDropdownOpen(false);
       }
     }}>
       <div className={styles.headerInner}>
-        <Link className={styles.brand} href="/" aria-label="BlueMind Web Service home" onClick={() => { onMenuOpenChange(false); setLanguageOpen(false); }}><BrandLockup className={styles.headerBrand} logoClassName={styles.brandLogo} serviceClassName={styles.mobileService} priority solidLogo /></Link>
-        <nav className={styles.desktopNav} aria-label={languageText.mainNavigation} dir="ltr" data-no-translate onPointerLeave={(event) => { if (event.pointerType === "mouse") scheduleDropdownClose(); }}>
-          {desktopNavGroups.map((group, groupIndex) => {
-            const open = activeDropdown === group.id;
-            return (
-                <button
-                  key={group.id}
-                  id={`desktop-nav-trigger-${group.id}`}
-                  className={styles.desktopNavButton}
-                  type="button"
-                  aria-haspopup="menu"
-                  aria-expanded={open}
-                  aria-controls={`desktop-dropdown-${group.id}`}
-                  onPointerEnter={(event) => { if (event.pointerType === "mouse") openDropdown(group.id); }}
-                  onClick={() => { clearDropdownTimer(); open ? setActiveDropdown(null) : openDropdown(group.id); }}
-                  onKeyDown={(event) => {
-                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                      event.preventDefault();
-                      const focusIndex = event.key === "ArrowUp" ? group.hrefs.length - 1 : 0;
-                      openDropdown(group.id);
-                      window.requestAnimationFrame(() => focusDropdownItem(group.id, focusIndex));
-                    } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-                      event.preventDefault();
-                      const next = (groupIndex + (event.key === "ArrowRight" ? 1 : -1) + desktopNavGroups.length) % desktopNavGroups.length;
-                      openDropdown(desktopNavGroups[next].id);
-                      document.getElementById(`desktop-nav-trigger-${desktopNavGroups[next].id}`)?.focus();
-                    }
-                  }}
-                >
-                  <span>{groupLabels[locale][groupIndex]}</span>
-                </button>
-            );
-          })}
-        </nav>
-        <div className={styles.desktopDropdown} data-open={activeDropdown !== null} data-switching={switching} data-index={panelIndex} inert={activeDropdown === null} onPointerEnter={clearDropdownTimer} onPointerLeave={(event) => { if (event.pointerType === "mouse") scheduleDropdownClose(); }} onFocus={clearDropdownTimer} data-no-translate>
-          <div className={styles.dropdownViewport}>
-            <div className={styles.dropdownTrack}>
-              {desktopNavGroups.map((group) => (
-                <div key={group.id} id={`desktop-dropdown-${group.id}`} className={styles.dropdownPage} role="menu" aria-labelledby={`desktop-nav-trigger-${group.id}`} aria-hidden={activeDropdown !== group.id} inert={activeDropdown !== group.id} dir={locale === "ar" ? "rtl" : "ltr"} onKeyDown={(event) => {
-                  const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]'));
-                  const index = links.indexOf(document.activeElement as HTMLAnchorElement);
-                  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                    event.preventDefault();
-                    const next = event.key === "ArrowDown" ? (index + 1) % links.length : (index + links.length - 1) % links.length;
-                    links[next]?.focus({ preventScroll: true });
-                  } else if (event.key === "Home" || event.key === "End") {
-                    event.preventDefault();
-                    links[event.key === "Home" ? 0 : links.length - 1]?.focus({ preventScroll: true });
-                  }
-                }}>
-                  {group.hrefs.map((href) => {
-                    const current = pathMatches(href, activePath);
-                    return <Link key={href} href={href} role="menuitem" className={styles.desktopDropdownLink} aria-current={current ? "page" : undefined} onClick={() => { clearDropdownTimer(); setActiveDropdown(null); }}>{publicLabel(href, locale)}</Link>;
-                  })}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        <Link className={styles.brand} href="/" aria-label="BlueMind Web Service home" onClick={() => { onMenuOpenChange(false); setLanguageOpen(false); clearDropdownTimer(); setDropdownOpen(false); }}><BrandLockup className={styles.headerBrand} logoClassName={styles.brandLogo} serviceClassName={styles.mobileService} priority solidLogo /></Link>
         <div className={styles.headerControls}>
           <div className={styles.languageSelector} ref={languageRef} data-no-translate>
-            <button ref={languageToggleRef} className={styles.languageButton} type="button" aria-label={`${languageText.selected}${selectedLanguage.nativeName}`} aria-haspopup="menu" aria-controls="header-languages" aria-expanded={languageOpen} onClick={() => { setLanguageOpen((open) => !open); onMenuOpenChange(false); clearDropdownTimer(); setActiveDropdown(null); }} onKeyDown={(event) => {
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setLanguageOpen(true); onMenuOpenChange(false); clearDropdownTimer(); setActiveDropdown(null); }
+            <button ref={languageToggleRef} className={styles.languageButton} type="button" aria-label={`${languageText.selected}${selectedLanguage.nativeName}`} aria-haspopup="menu" aria-controls="header-languages" aria-expanded={languageOpen} onClick={() => { setLanguageOpen((open) => !open); onMenuOpenChange(false); clearDropdownTimer(); setDropdownOpen(false); }} onKeyDown={(event) => {
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setLanguageOpen(true); onMenuOpenChange(false); clearDropdownTimer(); setDropdownOpen(false); }
             }}>
               <Globe2 aria-hidden="true" className={styles.languageIcon} size={19} strokeWidth={1.6} />
               <span className={styles.languageShort}><TextActionLabel enabled={textEffects} underline={false}>{selectedLanguage.short}</TextActionLabel></span>
@@ -264,7 +204,70 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
               ))}
             </div>
           </div>
+          <button
+            ref={menuToggleRef}
+            className={styles.navigationToggle}
+            type="button"
+            aria-expanded={dropdownOpen}
+            aria-controls="header-navigation"
+            data-no-translate
+            onPointerEnter={(event) => { if (event.pointerType === "mouse") openDropdown(); }}
+            onPointerLeave={(event) => { if (event.pointerType === "mouse") scheduleDropdownClose(); }}
+            onPointerDown={(event) => { pointerTypeRef.current = event.pointerType; }}
+            onClick={(event) => {
+              clearDropdownTimer();
+              // A mouse click following hover should keep the newly opened panel open.
+              if (event.detail > 0 && pointerTypeRef.current === "mouse") openDropdown();
+              else if (dropdownOpen) setDropdownOpen(false);
+              else openDropdown();
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+              event.preventDefault();
+              openDropdown();
+              window.requestAnimationFrame(() => focusDropdownItem(event.key === "ArrowUp" ? -1 : 0));
+            }}
+          >
+            <span>{languageText.menu}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
         </div>
+        <nav
+          id="header-navigation"
+          className={styles.desktopDropdown}
+          aria-label={languageText.mainNavigation}
+          data-open={dropdownOpen}
+          inert={!dropdownOpen}
+          data-no-translate
+          onPointerEnter={clearDropdownTimer}
+          onPointerLeave={(event) => { if (event.pointerType === "mouse") scheduleDropdownClose(); }}
+          onFocus={clearDropdownTimer}
+          onKeyDown={(event) => {
+            const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>("a[href]"));
+            const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+            let next: number;
+            if (event.key === "ArrowDown") next = (index + 1) % links.length;
+            else if (event.key === "ArrowUp") next = (index + links.length - 1) % links.length;
+            else if (event.key === "Home") next = 0;
+            else if (event.key === "End") next = links.length - 1;
+            else return;
+            event.preventDefault();
+            links[next]?.focus({ preventScroll: true });
+          }}
+        >
+          <div className={styles.dropdownViewport}>
+            {desktopNavGroups.map((group, index) => (
+              <section key={group.id} className={styles.dropdownColumn} aria-labelledby={`header-heading-${group.id}`} dir={locale === "ar" ? "rtl" : "ltr"}>
+                <h2 id={`header-heading-${group.id}`} className={styles.dropdownHeading}>{groupLabels[locale][index]}</h2>
+                <ul className={styles.dropdownLinks}>
+                  {group.hrefs.map((href) => (
+                    <li key={href}><Link href={href} className={styles.desktopDropdownLink} aria-current={pathMatches(href, activePath) ? "page" : undefined} onClick={() => { clearDropdownTimer(); setDropdownOpen(false); }}>{publicLabel(href, locale)}</Link></li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </nav>
       </div>
     </header>
   );
