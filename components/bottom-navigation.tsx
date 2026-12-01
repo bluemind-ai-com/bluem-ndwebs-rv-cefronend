@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Home, LogIn, Menu as MenuIcon, Settings, Sparkles } from "lucide-react";
+import { Bell, Home, Menu as MenuIcon, Settings, Sparkles } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import styles from "./bottom-navigation.module.css";
@@ -21,9 +21,9 @@ type BottomNavigationProps = {
 };
 
 const copy = {
-  en: { home: "Home", ai: "BlueMind AI", signIn: "Sign in", menu: "Menu", messages: "Messages", account: "Account", navigation: "Primary navigation" },
-  sv: { home: "Hem", ai: "BlueMind AI", signIn: "Logga in", menu: "Meny", messages: "Meddelanden", account: "Konto", navigation: "Huvudnavigering" },
-  ar: { home: "الرئيسية", ai: "BlueMind AI", signIn: "تسجيل الدخول", menu: "القائمة", messages: "الرسائل", account: "الحساب", navigation: "التنقّل الرئيسي" },
+  en: { home: "Home", ai: "BlueMind AI", menu: "Menu", messages: "Messages", account: "Account", navigation: "Primary navigation" },
+  sv: { home: "Hem", ai: "BlueMind AI", menu: "Meny", messages: "Meddelanden", account: "Konto", navigation: "Huvudnavigering" },
+  ar: { home: "الرئيسية", ai: "BlueMind AI", menu: "القائمة", messages: "الرسائل", account: "الحساب", navigation: "التنقّل الرئيسي" },
 } as const;
 
 function getLocale() {
@@ -82,7 +82,6 @@ export default function BottomNavigation({ menuOpen = false, onMenuOpenChange }:
     return [
       { href: "/", label: t.home, icon: Home, active: pathname === "/", kind: "link" },
       { href: "/ask-ai", label: t.ai, icon: Sparkles, active: pathname === "/ask-ai", kind: "link" },
-      { href: "/sign-in", label: t.signIn, icon: LogIn, active: pathname === "/sign-in" || pathname === "/login", kind: "link" },
       { label: t.menu, icon: MenuIcon, active: menuOpen, kind: "menu" },
     ];
   }, [authenticated, locale, menuOpen, pathname]);

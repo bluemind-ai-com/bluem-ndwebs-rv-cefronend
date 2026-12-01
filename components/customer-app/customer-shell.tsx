@@ -39,7 +39,7 @@ export default function CustomerShell({ user, page }: { user: Customer; page: Cu
     const controller = new AbortController();
     setOverview(null); setLoadError(false);
     fetch("/api/customer/overview", { credentials: "same-origin", cache: "no-store", signal: controller.signal }).then(async response => {
-      if (response.status === 401) { window.location.replace("/sign-in"); return; }
+      if (response.status === 401) { window.location.replace("/"); return; }
       if (!response.ok) throw new Error("overview");
       const data = await response.json();
       if (!data.profile || !Array.isArray(data.notifications)) throw new Error("overview");
@@ -59,7 +59,7 @@ export default function CustomerShell({ user, page }: { user: Customer; page: Cu
       try {
         const response = await fetch("/api/customer/session", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]) });
         if (!active || pending.current) return;
-        if (response.status === 401) { window.location.replace("/sign-in"); return; }
+        if (response.status === 401) { window.location.replace("/"); return; }
         if (!response.ok) throw new Error("session unavailable");
         const value = await response.json();
         if (!active || pending.current) return;
@@ -74,7 +74,7 @@ export default function CustomerShell({ user, page }: { user: Customer; page: Cu
     const onShow = (event: PageTransitionEvent) => { if (event.persisted) void check(); };
     const onFocus = () => { void check(); };
     const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("bluemind-customer-session") : null;
-    if (channel) channel.onmessage = () => { if (!pending.current) { hide(); window.location.replace("/sign-in"); } };
+    if (channel) channel.onmessage = () => { if (!pending.current) { hide(); window.location.replace("/"); } };
     void check();
     window.addEventListener("pagehide", hide);
     window.addEventListener("pageshow", onShow);

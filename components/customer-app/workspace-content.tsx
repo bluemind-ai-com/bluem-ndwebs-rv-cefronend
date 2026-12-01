@@ -166,7 +166,7 @@ function ProjectContent({ overview, locale, home }: { overview: Overview; locale
 }
 async function save(action: "profile" | "contact", body: object) {
   const response = await fetch(`/api/customer/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
-  if (response.status === 401) { window.location.replace("/sign-in"); throw new Error("session"); }
+  if (response.status === 401) { window.location.replace("/"); throw new Error("session"); }
   if (!response.ok) throw new Error("request");
   return response.json();
 }

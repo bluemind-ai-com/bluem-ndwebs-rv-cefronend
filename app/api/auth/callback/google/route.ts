@@ -1,5 +1,5 @@
-import { finishGoogle } from "../../../../lib/customer/google";
+import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const GET = finishGoogle;
+export const GET = async () => NextResponse.json({ code: "not_found" }, { status: 404, headers: { "Cache-Control": "no-store" } });

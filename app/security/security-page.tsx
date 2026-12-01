@@ -58,12 +58,12 @@ const copy: Record<Locale, SecurityCopy> = {
         ],
       },
       {
-        eyebrow: "Accounts and permissions",
+        eyebrow: "Roles and permissions",
         title: "The right access for each role",
-        description: "Permissions determine who can view project information, update content, or change settings. The application includes customer routes and session checks, but the connected backend decides the actual role model, session controls, and support access. This page separates what is visible in the interface from controls that still need verification.",
+        description: "Permissions determine who can view project information, update content, or change settings. Admin and project permissions are decided by the connected backend, while this page separates what is visible in the interface from controls that still need verification.",
         illustration: "access",
         cards: [
-          { title: "Sign-in protection", description: "The application includes server-managed customer session handling and a Google sign-in flow. Two-factor authentication and detailed session-management behavior are not verified here, so they are not presented as enabled features." },
+          { title: "Admin access protection", description: "Administrative access must remain server-managed and restricted to authorised team members. Two-factor authentication and detailed admin session controls are not verified here, so they are not presented as enabled features." },
           { title: "Support-team access", description: "Support access should be granted only when needed and limited to the project context being handled. The current repository does not expose a verified support-approval or impersonation workflow, so this preview does not claim one is active." },
         ],
       },
@@ -95,12 +95,12 @@ const copy: Record<Locale, SecurityCopy> = {
         ],
       },
       {
-        eyebrow: "Konton och behörigheter",
+        eyebrow: "Roller och behörigheter",
         title: "Rätt åtkomst för varje roll",
-        description: "Behörigheter avgör vem som kan se projektinformation, uppdatera innehåll eller ändra inställningar. Applikationen innehåller kundrutter och sessionskontroller, men den anslutna backend-tjänsten avgör den faktiska rollmodellen, sessionshanteringen och supportåtkomsten. Sidan skiljer därför det som syns i gränssnittet från kontroller som ännu behöver verifieras.",
+        description: "Behörigheter avgör vem som kan se projektinformation, uppdatera innehåll eller ändra inställningar. Administratörs- och projektbehörigheter avgörs av den anslutna backend-tjänsten, medan sidan skiljer det som syns i gränssnittet från kontroller som ännu behöver verifieras.",
         illustration: "access",
         cards: [
-          { title: "Skydd vid inloggning", description: "Applikationen innehåller serverhantering av kundsessioner och ett Google-inloggningsflöde. Tvåfaktorsautentisering och detaljerad sessionshantering är inte verifierade här och presenteras därför inte som aktiverade funktioner." },
+          { title: "Skydd för administratörsåtkomst", description: "Administratörsåtkomst ska hanteras på servern och begränsas till behöriga teammedlemmar. Tvåfaktorsautentisering och detaljerade adminsessioner är inte verifierade här och presenteras därför inte som aktiverade funktioner." },
           { title: "Supportteamets åtkomst", description: "Supportåtkomst bör bara ges när den behövs och begränsas till det projekt som hanteras. Det här kodprojektet visar inget verifierat godkännande- eller impersoneringsflöde för support, så testversionen påstår inte att ett sådant flöde är aktivt." },
         ],
       },
@@ -132,12 +132,12 @@ const copy: Record<Locale, SecurityCopy> = {
         ],
       },
       {
-        eyebrow: "الحسابات والصلاحيات",
+        eyebrow: "الأدوار والصلاحيات",
         title: "الوصول المناسب لكل دور",
-        description: "تحدد الصلاحيات من يستطيع رؤية معلومات المشروع أو تحديث المحتوى أو تغيير الإعدادات. يحتوي التطبيق على مسارات للعملاء وفحوصات للجلسة، لكن النظام الخلفي المتصل هو الذي يحدد نموذج الأدوار وإدارة الجلسات ووصول فريق الدعم فعلياً. يميّز هذا القسم بين ما يظهر في الواجهة وما يحتاج إلى تحقق إضافي.",
+        description: "تحدد الصلاحيات من يستطيع رؤية معلومات المشروع أو تحديث المحتوى أو تغيير الإعدادات. يحدد النظام الخلفي المتصل صلاحيات الأدمن والمشروع، بينما يميّز هذا القسم بين ما يظهر في الواجهة وما يحتاج إلى تحقق إضافي.",
         illustration: "access",
         cards: [
-          { title: "حماية تسجيل الدخول", description: "يتضمن التطبيق إدارة جلسة للعميل على الخادم ومساراً لتسجيل الدخول عبر Google. لم يتم التحقق هنا من المصادقة الثنائية أو تفاصيل إدارة الجلسات، لذلك لا نعرضهما كميزات مفعّلة." },
+          { title: "حماية وصول الأدمن", description: "يجب أن يبقى وصول الأدمن مُداراً من الخادم ومحصوراً بأعضاء الفريق المصرّح لهم. لم يتم التحقق هنا من المصادقة الثنائية أو تفاصيل جلسات الأدمن، لذلك لا نعرضها كميزات مفعّلة." },
           { title: "وصول فريق الدعم", description: "ينبغي منح فريق الدعم وصولاً عند الحاجة فقط، وبقدر ما يرتبط بالمشروع الجاري التعامل معه. لا يظهر في المستودع الحالي مسار موثق للموافقة على وصول الدعم أو انتحال جلسة العميل، لذلك لا تدّعي نسخة التست تفعيله." },
         ],
       },

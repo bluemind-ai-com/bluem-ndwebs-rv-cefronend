@@ -133,9 +133,9 @@ function serverConversation(value: unknown): Conversation | null {
   return { id, ...(backendId ? { backendId } : {}), title: typeof (value as { title?: unknown }).title === "string" ? (value as { title: string }).title : "Website idea", messages, ...(source ? { source } : {}) };
 }
 
-function History({ conversations, activeId, compact = false, onSelect, onNew, accountAuthenticated, accountMode = false, showExplore = false, onNavigate }: {
+function History({ conversations, activeId, compact = false, onSelect, onNew, accountMode = false, showExplore = false, onNavigate }: {
   conversations: Conversation[]; activeId: string | null; compact?: boolean;
-  onSelect: (id: string) => void; onNew: () => void; accountAuthenticated: boolean | null; accountMode?: boolean;
+  onSelect: (id: string) => void; onNew: () => void; accountMode?: boolean;
   showExplore?: boolean; onNavigate?: () => void;
 }) {
   const { locale } = useLocalization();
@@ -156,7 +156,6 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
     </nav>}
     <nav className={styles.history} aria-label={copy.conversations}>
       {!compact && <p className={styles.historyLabel}>{copy.conversations}</p>}
-      {!compact && accountAuthenticated === false && activeId && <Link className={styles.saveChatLink} href={`/sign-in?returnTo=${encodeURIComponent(`/blue-mind-ai?conversation=${activeId}`)}`}><span>{copy.saveChat}</span><ArrowUp size={15} aria-hidden="true" /></Link>}
       {conversations.map(conversation => <button key={conversation.id} type="button" className={styles.historyItem}
         aria-current={activeId === conversation.id ? "page" : undefined} aria-label={conversation.title} title={conversation.title}
         onClick={() => onSelect(conversation.id)}>
@@ -183,7 +182,6 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [testStorageReady, setTestStorageReady] = useState(!TEST_SITE);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [accountAuthenticated, setAccountAuthenticated] = useState<boolean | null>(null);
   const [draft, setDraft] = useState("");
   const [draftReady, setDraftReady] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -697,10 +695,6 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   }
 
   useEffect(() => {
-    fetch("/api/customer/session", { credentials: "same-origin", cache: "no-store" }).then(response => setAccountAuthenticated(response.ok)).catch(() => setAccountAuthenticated(false));
-  }, []);
-
-  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const persistedId = params.get("conversation");
     if (persistedId) {
@@ -743,7 +737,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
 
   useEffect(() => {
     if (TEST_SITE) return;
-    if (accountAuthenticated === null || new URLSearchParams(window.location.search).has("conversation")) return;
+    if (new URLSearchParams(window.location.search).has("conversation")) return;
     let active = true;
     fetch("/api/ai/conversations", { credentials: "same-origin", cache: "no-store" }).then(async response => {
       if (!response.ok) return;
@@ -755,7 +749,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       if (active && loaded.length) setConversations(loaded);
     }).catch(() => {});
     return () => { active = false; };
-  }, [accountAuthenticated]);
+  }, []);
 
   useEffect(() => {
     if (!thinking || !contentArrived || !thinkingReply?.ready) return;
@@ -1110,7 +1104,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         && message.text.length + messageCardText(card).length + 2 <= AI_LIMITS.assistantChars ? { ...message, card } : message) } : conversation));
   }
 
-  const historyProps = { conversations, activeId, onSelect: chooseConversation, onNew: () => chooseConversation(null), accountAuthenticated, showExplore: publicAskAi, onNavigate: publicAskAi ? closeDrawer : undefined };
+  const historyProps = { conversations, activeId, onSelect: chooseConversation, onNew: () => chooseConversation(null), showExplore: publicAskAi, onNavigate: publicAskAi ? closeDrawer : undefined };
   const thinkingIndicator = <div key={`thinking-${animatedId}`} className={styles.assistant} role="status" aria-label={copy.thinking}>
     <div className={styles.thinkingIndicator} data-ready={contentArrived && thinkingReply?.ready} aria-hidden="true"><span className={styles.thinkingDot} /></div>
   </div>;

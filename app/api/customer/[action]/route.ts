@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CUSTOMER_COOKIE, CUSTOMER_TTL, customerRequest, isCustomer } from "../../../lib/customer/session";
+import { CUSTOMER_COOKIE, customerRequest, isCustomer } from "../../../lib/customer/session";
 
 export const dynamic = "force-dynamic";
 const result = (body: object, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" } });
 const cookie = { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/" };
 async function handler(request: NextRequest, context: { params: Promise<{ action: string }> }) {
   const { action } = await context.params;
-  if (action !== "login" && action !== "logout" && action !== "session" && action !== "overview" && action !== "messages" && action !== "messages-welcome" && action !== "messages-read" && action !== "message" && action !== "profile" && action !== "contact" && action !== "password") return result({ code: "missing" }, 404);
+  if (action !== "logout" && action !== "session" && action !== "overview" && action !== "messages" && action !== "messages-welcome" && action !== "messages-read" && action !== "message" && action !== "profile" && action !== "contact" && action !== "password") return result({ code: "missing" }, 404);
   const readOnly = action === "session" || action === "overview" || action === "messages";
   if (request.method !== (readOnly ? "GET" : "POST")) return result({ code: "method" }, 405);
   if (process.env.TEST_SITE === "true" || process.env.VERCEL_ENV === "preview" || process.env.VERCEL_GIT_COMMIT_REF === "test") {
@@ -18,10 +18,10 @@ async function handler(request: NextRequest, context: { params: Promise<{ action
     if (!origin || origin !== request.nextUrl.origin || !allowed.includes(origin) || request.headers.get("sec-fetch-site") === "cross-site") return result({ code: "forbidden" }, 403);
   }
   const token = request.cookies.get(CUSTOMER_COOKIE)?.value;
-  if (action !== "login" && action !== "logout" && !token) return result({ code: "credentials" }, 401);
+  if (action !== "logout" && !token) return result({ code: "credentials" }, 401);
   let body: string | undefined;
-  if (action === "login" || action === "messages-welcome" || action === "profile" || action === "contact" || action === "password" || action === "message" || action === "messages-read") {
-    const maximum = action === "login" ? 2048 : 20000;
+  if (action === "messages-welcome" || action === "profile" || action === "contact" || action === "password" || action === "message" || action === "messages-read") {
+    const maximum = 20000;
     if (request.headers.get("content-type")?.split(";")[0] !== "application/json" || Number(request.headers.get("content-length")) > maximum) return result({ code: "invalid" }, 400);
     const reader = request.body?.getReader();
     if (!reader) return result({ code: "invalid" }, 400);
@@ -38,10 +38,7 @@ async function handler(request: NextRequest, context: { params: Promise<{ action
         chunks.push(value);
       }
       const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-      if (action === "login") {
-        if (typeof parsed.email !== "string" || typeof parsed.password !== "string" || parsed.email.length > 254 || Buffer.byteLength(parsed.password) > 72) throw new Error("invalid");
-        body = JSON.stringify({ email: parsed.email, password: parsed.password, ...(["private", "company"].includes(parsed.customerType) ? { customerType: parsed.customerType } : {}) });
-      } else body = JSON.stringify(parsed);
+      body = JSON.stringify(parsed);
     } catch { return result({ code: "invalid" }, 400); }
     finally { clearTimeout(timer); await reader.cancel().catch(() => {}); reader.releaseLock(); }
   }
@@ -67,12 +64,7 @@ async function handler(request: NextRequest, context: { params: Promise<{ action
     if (action === "message") return result({ message: data.message, duplicate: data.duplicate === true });
     if (action === "profile" || action === "contact") return result({ success: data.success === true, ...(action === "contact" ? { emailNotified: data.emailNotified === true } : {}) });
     if (!isCustomer(data.user)) return result({ code: "unavailable" }, 503);
-    const response = result({ user: data.user });
-    if (action === "login") {
-      if (typeof data.token !== "string" || !/^[a-f0-9]{64}$/.test(data.token)) return result({ code: "unavailable" }, 503);
-      response.cookies.set(CUSTOMER_COOKIE, data.token, { ...cookie, maxAge: CUSTOMER_TTL });
-    }
-    return response;
+    return result({ user: data.user });
   } catch { return result({ code: "unavailable" }, 503); }
 }
 export { handler as GET, handler as POST };

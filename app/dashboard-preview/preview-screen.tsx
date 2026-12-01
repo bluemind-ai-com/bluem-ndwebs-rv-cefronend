@@ -21,7 +21,7 @@ export default function DashboardPreview() {
   return <div className={customer.app} dir={locale === "ar" ? "rtl" : "ltr"} data-no-translate>
     <header className={customer.header}>
       <Link href="/" aria-label="BlueMind Web Service"><BrandLockup solidLogo className={customer.brand} logoClassName={customer.logo} /></Link>
-      <Link href="/sign-in" className={customer.textLink}><ArrowLeft size={18} aria-hidden="true" /><TextActionLabel>{text.back}</TextActionLabel></Link>
+      <Link href="/" className={customer.textLink}><ArrowLeft size={18} aria-hidden="true" /><TextActionLabel>{text.back}</TextActionLabel></Link>
     </header>
     <main className={`${customer.main} ${styles.enter}`}>
       <Image className={customer.watermark} src="/images/brand/bluemind-geometric-logo.png" width={1254} height={1254} alt="" aria-hidden="true" />
