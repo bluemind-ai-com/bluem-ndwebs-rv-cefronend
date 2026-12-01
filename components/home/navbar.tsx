@@ -9,9 +9,9 @@ import styles from "./home.module.css";
 import TextActionLabel from "../text-action-label";
 
 const languageUi = {
-  en: { selected: "Selected language: ", languages: "Languages", openMenu: "Open menu", closeMenu: "Close menu", mainNavigation: "Main navigation", menu: "Menu", signIn: "Sign in" },
-  sv: { selected: "Valt språk: ", languages: "Språk", openMenu: "Öppna meny", closeMenu: "Stäng meny", mainNavigation: "Huvudnavigation", menu: "Meny", signIn: "Logga in" },
-  ar: { selected: "اللغة المختارة: ", languages: "اللغات", openMenu: "فتح القائمة", closeMenu: "إغلاق القائمة", mainNavigation: "التنقل الرئيسي", menu: "القائمة", signIn: "تسجيل الدخول" },
+  en: { selected: "Selected language: ", languages: "Languages", openMenu: "Open menu", closeMenu: "Close menu", mainNavigation: "Main navigation", menu: "Menu" },
+  sv: { selected: "Valt språk: ", languages: "Språk", openMenu: "Öppna meny", closeMenu: "Stäng meny", mainNavigation: "Huvudnavigation", menu: "Meny" },
+  ar: { selected: "اللغة المختارة: ", languages: "اللغات", openMenu: "فتح القائمة", closeMenu: "إغلاق القائمة", mainNavigation: "التنقل الرئيسي", menu: "القائمة" },
 } as const;
 const TEST_SITE = process.env.NEXT_PUBLIC_TEST_SITE === "true";
 
@@ -85,8 +85,7 @@ export default function Navbar({ activePath = "/", menuOpen = false, onMenuOpenC
     }}>
       <div className={styles.headerInner}>
         <Link className={styles.brand} href="/" aria-label="BlueMind Web Service home" onClick={() => { onMenuOpenChange(false); setLanguageOpen(false); }}><BrandLockup className={styles.headerBrand} logoClassName={styles.brandLogo} serviceClassName={styles.mobileService} priority solidLogo /></Link>
-        {activePath !== "/sign-in" && activePath !== "/login" && <div className={styles.headerControls}>
-          <Link className={styles.signInLink} href="/sign-in" aria-current={activePath === "/sign-in" ? "page" : undefined} onClick={() => { onMenuOpenChange(false); setLanguageOpen(false); }}><TextActionLabel enabled={textEffects} underline={false}>{languageText.signIn}</TextActionLabel></Link>
+        <div className={styles.headerControls}>
           <div className={styles.languageSelector} ref={languageRef} data-no-translate>
             <button ref={languageToggleRef} className={styles.languageButton} type="button" aria-label={`${languageText.selected}${selectedLanguage.nativeName}`} aria-haspopup="menu" aria-controls="header-languages" aria-expanded={languageOpen} onClick={() => { setLanguageOpen((open) => !open); onMenuOpenChange(false); }} onKeyDown={(event) => {
               if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setLanguageOpen(true); onMenuOpenChange(false); }
@@ -134,7 +133,7 @@ export default function Navbar({ activePath = "/", menuOpen = false, onMenuOpenC
               <span className={styles.compactMenuIcon}><i /><i /><i /></span>
             </span>
           </button>
-        </div>}
+        </div>
       </div>
     </header>
   );

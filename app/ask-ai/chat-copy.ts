@@ -5,7 +5,6 @@ export type ChatCopy = {
   newChat: string;
   conversations: string;
   exploreTitle: string;
-  saveChat: string;
   chatSidebar: string;
   expandSidebar: string;
   collapseSidebar: string;
@@ -85,7 +84,7 @@ export type ChatCopy = {
 };
 
 const en: ChatCopy = {
-  newChat: "New chat", conversations: "Conversations", exploreTitle: "Explore BlueMind", saveChat: "Sign in to save this chat",
+  newChat: "New chat", conversations: "Conversations", exploreTitle: "Explore BlueMind",
   chatSidebar: "Chat sidebar", expandSidebar: "Expand sidebar", collapseSidebar: "Collapse sidebar",
   openSidebar: "Open sidebar", closeSidebar: "Close sidebar", menu: "Open menu", home: "Home", messages: "Messages", account: "Account", accountNavigation: "Account navigation", backToAccount: "Back to account", close: "Close",
   discardMessage: "Discard your unsent message and return to the homepage?",
@@ -119,7 +118,7 @@ const en: ChatCopy = {
 const sv: ChatCopy = {
   ...en,
   backToAccount: "Tillbaka till kontot",
-  newChat: "Ny chatt", conversations: "Konversationer", exploreTitle: "Utforska BlueMind", saveChat: "Logga in för att spara chatten",
+  newChat: "Ny chatt", conversations: "Konversationer", exploreTitle: "Utforska BlueMind",
   chatSidebar: "Chattmeny", expandSidebar: "Visa sidofält", collapseSidebar: "Dölj sidofält", openSidebar: "Öppna sidofält", closeSidebar: "Stäng sidofält", close: "Stäng",
   discardMessage: "Vill du ta bort det oskickade meddelandet och gå tillbaka till startsidan?",
   heading: "Vad kan jag hjälpa dig att skapa?", prompt: "Fråga BlueMind vad som helst...",
@@ -137,7 +136,7 @@ const sv: ChatCopy = {
 const ar: ChatCopy = {
   ...en,
   backToAccount: "\u0627\u0644\u0639\u0648\u062f\u0629 \u0625\u0644\u0649 \u0627\u0644\u062d\u0633\u0627\u0628",
-  newChat: "محادثة جديدة", conversations: "المحادثات", exploreTitle: "أقسام BlueMind", saveChat: "سجّل الدخول لحفظ هذه المحادثة",
+  newChat: "محادثة جديدة", conversations: "المحادثات", exploreTitle: "أقسام BlueMind",
   chatSidebar: "قائمة المحادثة", expandSidebar: "فتح الشريط الجانبي", collapseSidebar: "طيّ الشريط الجانبي", openSidebar: "فتح الشريط الجانبي", closeSidebar: "إغلاق الشريط الجانبي", close: "إغلاق",
   discardMessage: "هل تريد تجاهل رسالتك غير المرسلة والعودة إلى الصفحة الرئيسية؟",
   heading: "ماذا يمكنني أن أساعدك على إنشائه؟", prompt: "اسأل BlueMind عن أي شيء...",

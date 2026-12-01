@@ -11,6 +11,18 @@ const config: NextConfig = {
   reactStrictMode: true,
   images: { qualities: [75, 90] },
   env: { NEXT_PUBLIC_TEST_SITE: isTestBuild ? "true" : "false" },
+  async redirects() {
+    return [
+      { source: "/sign-in", destination: "/", permanent: false },
+      { source: "/login", destination: "/", permanent: false },
+      { source: "/sign-up", destination: "/", permanent: false },
+      { source: "/signup", destination: "/", permanent: false },
+      { source: "/register", destination: "/", permanent: false },
+      { source: "/forgot-password", destination: "/", permanent: false },
+      { source: "/reset-password", destination: "/", permanent: false },
+      { source: "/recover-password", destination: "/", permanent: false },
+    ];
+  },
   async headers() {
     return [{
       source: "/(.*)",

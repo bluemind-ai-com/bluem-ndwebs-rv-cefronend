@@ -15,7 +15,7 @@ function backend() {
   if (!process.env.VERCEL && local && /^http:\/\/127\.0\.0\.1:\d+$/.test(local)) return local;
   return RENDER;
 }
-export async function customerRequest(action: "login" | "session" | "logout" | "overview" | "messages" | "messages-welcome" | "messages-read" | "message" | "profile" | "contact" | "password" | "google-start" | "google-callback", token?: string, body?: string, signal?: AbortSignal) {
+export async function customerRequest(action: "session" | "logout" | "overview" | "messages" | "messages-welcome" | "messages-read" | "message" | "profile" | "contact" | "password" | "google-start" | "google-callback", token?: string, body?: string, signal?: AbortSignal) {
   if (process.env.TEST_SITE === "true" || process.env.VERCEL_ENV === "preview" || process.env.VERCEL_GIT_COMMIT_REF === "test") return new Response(JSON.stringify({ code: "test_backend_disabled" }), { status: 503 });
   return fetch(`${backend()}/api/customer/${action}`, {
     method: action === "session" || action === "overview" || action === "messages" ? "GET" : "POST", cache: "no-store", redirect: "error",
@@ -41,6 +41,6 @@ export async function getCustomer() {
 }
 export async function requireCustomer() {
   const user = await getCustomer();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect("/");
   return user;
 }

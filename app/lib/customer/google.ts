@@ -43,7 +43,7 @@ export async function finishGoogle(request: NextRequest) {
   const destination = (path: string) => new URL(path, localTest() ? request.nextUrl.origin : GOOGLE_SITE);
   const failure = (reason: "cancelled" | "link_required" | "unavailable" | "failed") => {
     console.warn(JSON.stringify({ event: "customer_google_callback", outcome: reason }));
-    return clear(NextResponse.redirect(destination(`/sign-in?google=${reason}`), { status: 303, headers }));
+    return clear(NextResponse.redirect(destination("/"), { status: 303, headers }));
   };
   if (!opaque(state) || !opaque(browserToken)) {
     console.warn(JSON.stringify({ event: "customer_google_callback", outcome: "invalid_browser_binding", statePresent: opaque(state), flowCookiePresent: opaque(browserToken) }));

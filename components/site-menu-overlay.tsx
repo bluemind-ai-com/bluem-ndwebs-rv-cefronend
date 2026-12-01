@@ -10,9 +10,9 @@ import { publicNavigationLabels, publicNavigationLinks } from "./public-navigati
 import styles from "./site-menu-overlay.module.css";
 
 const panelText = {
-  en: { close: "Close", title: "Menu", navigation: "Main navigation", signIn: "Sign in" },
-  sv: { close: "St\u00e4ng", title: "Meny", navigation: "Huvudnavigation", signIn: "Logga in" },
-  ar: { close: "\u0625\u063a\u0644\u0627\u0642", title: "\u0627\u0644\u0642\u0627\u0626\u0645\u0629", navigation: "\u0627\u0644\u062a\u0646\u0642\u0644 \u0627\u0644\u0631\u0626\u064a\u0633\u064a", signIn: "\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644" },
+  en: { close: "Close", title: "Menu", navigation: "Main navigation" },
+  sv: { close: "St\u00e4ng", title: "Meny", navigation: "Huvudnavigation" },
+  ar: { close: "\u0625\u063a\u0644\u0627\u0642", title: "\u0627\u0644\u0642\u0627\u0626\u0645\u0629", navigation: "\u0627\u0644\u062a\u0646\u0642\u0644 \u0627\u0644\u0631\u0626\u064a\u0633\u064a" },
 } as const;
 
 const menuMotionDuration = 360;
@@ -185,7 +185,6 @@ export default function SiteMenuOverlay({ open, onClose, scrollPosition, current
               );
             })}
           </nav>
-          {!TEST_SITE && <Link className={styles.signInLink} href="/sign-in" onClick={requestClose}><span>{text.signIn}</span><ArrowRight size={20} aria-hidden="true" /></Link>}
         </div>
       </section>
     </div>

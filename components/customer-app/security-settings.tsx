@@ -15,12 +15,12 @@ export default function SecuritySettings({ locale, passwordLogin }: { locale: ke
     pending.current = true; setBusy(true); setStatus(null);
     try {
       const response = await fetch("/api/customer/password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPassword: values.get("currentPassword"), newPassword: values.get("newPassword") }), signal: AbortSignal.timeout(20000) });
-      if (response.status === 401) { window.location.replace("/sign-in"); return; }
+      if (response.status === 401) { window.location.replace("/"); return; }
       if (!response.ok) throw new Error("password");
       form.reset(); setStatus("passwordSaved");
       const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("bluemind-customer-session") : null;
       channel?.postMessage("signed-out"); channel?.close();
-      window.location.replace("/sign-in");
+      window.location.replace("/");
     } catch { setStatus("passwordError"); }
     finally { pending.current = false; setBusy(false); }
   }

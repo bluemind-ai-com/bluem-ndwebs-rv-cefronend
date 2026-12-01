@@ -32,7 +32,7 @@ async function saveProfile(profile: Profile, preferences: Profile["preferences"]
     body: JSON.stringify({ ...profileValues, preferences }),
     signal: AbortSignal.timeout(20000),
   });
-  if (response.status === 401) { window.location.replace("/sign-in"); throw new Error("session"); }
+  if (response.status === 401) { window.location.replace("/"); throw new Error("session"); }
   if (!response.ok) throw new Error("profile");
 }
 
