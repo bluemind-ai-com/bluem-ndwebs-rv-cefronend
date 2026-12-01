@@ -2,45 +2,45 @@
   "icons": {
     "icon": [
       {
-        "url": "/favicon.ico?v=4a242bc97b1c",
+        "url": "/favicon.ico?v=00021c2c1a88",
         "type": "image/x-icon",
         "sizes": "16x16 32x32 48x48 64x64"
       },
       {
-        "url": "/icons/bluemind-new-16.png",
+        "url": "/icons/bluemind-geometric-16.png",
         "sizes": "16x16",
         "type": "image/png"
       },
       {
-        "url": "/icons/bluemind-new-32.png",
+        "url": "/icons/bluemind-geometric-32.png",
         "sizes": "32x32",
         "type": "image/png"
       },
       {
-        "url": "/icons/bluemind-new-48.png",
+        "url": "/icons/bluemind-geometric-48.png",
         "sizes": "48x48",
         "type": "image/png"
       },
       {
-        "url": "/icons/bluemind-new-64.png",
+        "url": "/icons/bluemind-geometric-64.png",
         "sizes": "64x64",
         "type": "image/png"
       }
     ],
-    "shortcut": "/favicon.ico?v=4a242bc97b1c",
+    "shortcut": "/favicon.ico?v=00021c2c1a88",
     "apple": [
       {
-        "url": "/icons/bluemind-new-152.png",
+        "url": "/icons/bluemind-geometric-152.png",
         "sizes": "152x152",
         "type": "image/png"
       },
       {
-        "url": "/icons/bluemind-new-167.png",
+        "url": "/icons/bluemind-geometric-167.png",
         "sizes": "167x167",
         "type": "image/png"
       },
       {
-        "url": "/icons/bluemind-new-180.png",
+        "url": "/icons/bluemind-geometric-180.png",
         "sizes": "180x180",
         "type": "image/png"
       }

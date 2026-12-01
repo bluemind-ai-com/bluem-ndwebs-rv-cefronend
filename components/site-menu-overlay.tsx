@@ -15,7 +15,7 @@ const panelText = {
   ar: { close: "\u0625\u063a\u0644\u0627\u0642", title: "\u0627\u0644\u0642\u0627\u0626\u0645\u0629", navigation: "\u0627\u0644\u062a\u0646\u0642\u0644 \u0627\u0644\u0631\u0626\u064a\u0633\u064a", signIn: "\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644" },
 } as const;
 
-const closeDuration = 320;
+const menuMotionDuration = 360;
 type ScrollPosition = { x: number; y: number };
 const TEST_SITE = process.env.NEXT_PUBLIC_TEST_SITE === "true";
 
@@ -34,7 +34,6 @@ export default function SiteMenuOverlay({ open, onClose, scrollPosition, current
   const closeTimer = useRef<number | null>(null);
   const openFrame = useRef<number | null>(null);
   const closeRequested = useRef(false);
-  const [rendered, setRendered] = useState(open);
   const [closing, setClosing] = useState(false);
   const [entered, setEntered] = useState(open);
   const rtl = locale === "ar";
@@ -45,47 +44,66 @@ export default function SiteMenuOverlay({ open, onClose, scrollPosition, current
   const requestClose = useCallback(() => {
     if (closeRequested.current) return;
     closeRequested.current = true;
-    if (openFrame.current) window.cancelAnimationFrame(openFrame.current);
+    if (openFrame.current !== null) {
+      window.cancelAnimationFrame(openFrame.current);
+      openFrame.current = null;
+    }
     setClosing(true);
     setEntered(false);
     onClose();
-    if (closeTimer.current) window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => {
-      setRendered(false);
-      closeRequested.current = false;
-    }, closeDuration);
   }, [onClose]);
 
   useEffect(() => {
     if (open) {
-      if (closeTimer.current) window.clearTimeout(closeTimer.current);
-      if (openFrame.current) window.cancelAnimationFrame(openFrame.current);
+      if (closeTimer.current !== null) {
+        window.clearTimeout(closeTimer.current);
+        closeTimer.current = null;
+      }
+      if (openFrame.current !== null) {
+        window.cancelAnimationFrame(openFrame.current);
+        openFrame.current = null;
+      }
       closeRequested.current = false;
-      setRendered(true);
       setClosing(false);
       setEntered(false);
       openFrame.current = window.requestAnimationFrame(() => {
-        openFrame.current = window.requestAnimationFrame(() => setEntered(true));
+        openFrame.current = null;
+        setEntered(true);
       });
-      return;
+      return () => {
+        if (openFrame.current !== null) {
+          window.cancelAnimationFrame(openFrame.current);
+          openFrame.current = null;
+        }
+      };
     }
-    if (!rendered || closeRequested.current) return;
+    if (openFrame.current !== null) {
+      window.cancelAnimationFrame(openFrame.current);
+      openFrame.current = null;
+    }
     setClosing(true);
     setEntered(false);
-    closeTimer.current = window.setTimeout(() => setRendered(false), closeDuration);
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
+      closeRequested.current = false;
+      setClosing(false);
+    }, menuMotionDuration);
     return () => {
-      if (closeTimer.current) window.clearTimeout(closeTimer.current);
-      if (openFrame.current) window.cancelAnimationFrame(openFrame.current);
+      if (closeTimer.current !== null) {
+        window.clearTimeout(closeTimer.current);
+        closeTimer.current = null;
+      }
     };
-  }, [open, rendered]);
+  }, [open]);
 
   useEffect(() => () => {
-    if (closeTimer.current) window.clearTimeout(closeTimer.current);
-    if (openFrame.current) window.cancelAnimationFrame(openFrame.current);
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    if (openFrame.current !== null) window.cancelAnimationFrame(openFrame.current);
   }, []);
 
   useEffect(() => {
-    if (!rendered) return;
+    if (!open) return;
     previousFocus.current = document.activeElement as HTMLElement | null;
     const body = document.body;
     const root = document.documentElement;
@@ -141,11 +159,10 @@ export default function SiteMenuOverlay({ open, onClose, scrollPosition, current
       window.scrollTo(scrollX, scrollY);
       previousFocus.current?.focus?.({ preventScroll: true });
     };
-  }, [rendered, requestClose, scrollPosition]);
+  }, [open, requestClose, scrollPosition]);
 
-  if (!rendered) return null;
   return (
-    <div className={styles.overlay} data-side={side} data-test-site={TEST_SITE ? "true" : undefined} data-closing={closing || undefined} data-entered={entered ? "true" : undefined} role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
+    <div className={styles.overlay} data-side={side} data-test-site={TEST_SITE ? "true" : undefined} data-closing={closing || undefined} data-entered={entered ? "true" : undefined} aria-hidden={!open} inert={!open ? true : undefined} role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
       <section id="site-navigation-panel" className={styles.panel} data-entered={entered ? "true" : undefined} role="dialog" aria-modal="true" aria-labelledby="site-menu-title" dir={rtl ? "rtl" : "ltr"}>
         <header className={styles.header}>
           {TEST_SITE ? <Link href="/" className={styles.brand} aria-label="BlueMind Web Service home" onClick={requestClose}><BrandLockup solidLogo /></Link> : <h2 id="site-menu-title">{titleOverride || text.title}</h2>}

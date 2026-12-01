@@ -130,3 +130,56 @@ test("reduced motion disables header transitions", async ({ page }) => {
   await page.goto("/about");
   await expect(page.locator('button[aria-controls="home-navigation"]')).toHaveCSS("transition-duration", "0s");
 });
+
+test("main menu slides from the right and stays reversible during a fast toggle", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/about");
+  const trigger = page.locator('button[aria-controls="site-navigation-panel"]');
+  const panel = page.locator("#site-navigation-panel");
+  const overlay = panel.locator("xpath=..");
+
+  await expect(trigger).toBeVisible();
+  await trigger.click({ force: true });
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveAttribute("data-entered", "true");
+  const openBox = await panel.boundingBox();
+  expect(openBox).not.toBeNull();
+  expect(openBox!.x + openBox!.width).toBeGreaterThanOrEqual(1439);
+
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  const closingSnapshot = await page.evaluate(() => ({
+    closing: document.querySelector('[role="presentation"]')?.getAttribute("data-closing"),
+    panel: Boolean(document.querySelector("#site-navigation-panel")),
+  }));
+  expect(closingSnapshot).toEqual({ closing: "true", panel: true });
+  await expect(overlay).toHaveAttribute("data-closing", "true");
+  await expect(panel).toBeVisible();
+  await page.waitForTimeout(120);
+  const closingX = await panel.evaluate(element => element.getBoundingClientRect().x);
+  expect(closingX).toBeGreaterThanOrEqual(openBox!.x - 1);
+
+  // Re-open while the close transition is still running. The panel should
+  // reverse from its current transform instead of jumping or being recreated.
+  await trigger.evaluate(element => (element as HTMLButtonElement).click());
+  await expect(panel).toHaveAttribute("data-entered", "true");
+  await page.waitForTimeout(400);
+  const settledX = await panel.evaluate(element => element.getBoundingClientRect().x);
+  expect(settledX).toBeCloseTo(openBox!.x, 0);
+
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.waitForTimeout(400);
+  await expect(panel).not.toHaveAttribute("data-entered", "true");
+  await expect(trigger).toBeFocused();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await trigger.click({ force: true });
+  await expect(panel).toHaveAttribute("data-entered", "true");
+  const mobileBox = await panel.boundingBox();
+  expect(mobileBox).not.toBeNull();
+  expect(mobileBox!.x).toBeGreaterThanOrEqual(0);
+  expect(mobileBox!.x + mobileBox!.width).toBeLessThanOrEqual(390);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.waitForTimeout(400);
+  await expect(panel).not.toHaveAttribute("data-entered", "true");
+});

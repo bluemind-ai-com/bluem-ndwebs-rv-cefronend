@@ -8,13 +8,13 @@
   "theme_color": "#ffffff",
   "icons": [
     {
-      "src": "/icons/bluemind-new-192.png",
+      "src": "/icons/bluemind-geometric-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/bluemind-new-512.png",
+      "src": "/icons/bluemind-geometric-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
