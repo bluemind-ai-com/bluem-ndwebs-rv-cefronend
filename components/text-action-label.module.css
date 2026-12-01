@@ -3,3 +3,42 @@
 }
 
 .light { --text-action-color: #b8d8fa; }
+
+/* Home opts its footer into the same short blue underline feedback used by
+ * the site's text actions, without reintroducing motion across other pages. */
+:global([data-footer-text-effects="true"]) .label {
+  position: relative;
+  display: inline-block;
+}
+
+:global([data-footer-text-effects="true"]) .label::after {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -3px;
+  height: 1px;
+  background: var(--text-action-color, var(--bluemind-blue, #142d4e));
+  box-shadow: 0 0 4px #568ac533;
+  content: "";
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 220ms ease, opacity 220ms ease;
+}
+
+:global([data-footer-text-effects="true"] :is(a, button):not(:disabled):not([aria-disabled="true"]):is(:focus-visible, :active)) .label::after,
+:global([data-footer-text-effects="true"] button[data-active="true"]) .label::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global([data-footer-text-effects="true"] :is(a, button):not(:disabled):not([aria-disabled="true"]):hover) .label::after {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global([data-footer-text-effects="true"]) .label::after { transition: none; }
+}
