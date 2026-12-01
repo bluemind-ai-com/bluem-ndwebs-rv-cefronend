@@ -14,7 +14,7 @@ export default function HomePage() {
       <WhatWeDo />
       <div className={testEndStyles.endFlow} data-home-end-flow>
         <HomeFaq />
-        <SiteFooter />
+        <SiteFooter textEffects />
       </div>
     </div>
   </>;

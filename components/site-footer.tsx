@@ -24,7 +24,7 @@ export default function SiteFooter({ textEffects = false }: { textEffects?: bool
 
   return (
     <section className={styles.section} data-site-footer data-no-translate dir={direction}>
-      <footer className={styles.footer} aria-label={text.ariaLabel}>
+      <footer className={styles.footer} aria-label={text.ariaLabel} data-footer-text-effects={textEffects ? "true" : undefined}>
         <div className={styles.footerInner}>
           <div className={styles.columns}>
             <div className={styles.brandSection}>
