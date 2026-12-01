@@ -51,12 +51,20 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1440, 1920]) {
     if (width >= 1024) {
       await expect(panel.getByRole("heading")).toHaveCount(0);
       expect(surfaceBox.width).toBeCloseTo(660, 0);
-      expect(surfaceBox.height).toBeLessThanOrEqual(230);
+      expect(surfaceBox.height).toBeLessThanOrEqual(360);
       const links = panel.getByRole("link");
       const slot = panel.locator('[class*="dropdownAdSlot"]');
       await expect(slot).toBeVisible();
-      await expect(slot).toBeEmpty();
-      await expect(slot).toHaveAttribute("aria-hidden", "true");
+      await expect(slot).toHaveCSS("background-color", "rgb(246, 247, 248)");
+      await expect(slot).toHaveCSS("padding", "16px");
+      await expect(slot.getByText("Announcement", { exact: true })).toBeVisible();
+      await expect(slot.getByText("Share your idea. Our team builds your website.", { exact: true })).toBeVisible();
+      await expect(slot.getByRole("link")).toHaveCount(2);
+      const picture = slot.getByRole("img");
+      await expect(picture).toBeVisible();
+      await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+      const pictureBox = (await picture.boundingBox())!;
+      expect(pictureBox.width / pictureBox.height).toBeCloseTo(1280 / 720, 1);
       const slotBox = (await slot.boundingBox())!;
       for (let row = 0; row < 5; row += 1) {
         const left = (await links.nth(row).boundingBox())!;
@@ -73,7 +81,7 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1440, 1920]) {
       await expect(panel.getByRole("heading")).toHaveText(groups.map(group => group.label));
       await expect(panel.locator('[class*="dropdownAdSlot"]')).toBeHidden();
     }
-    await expect(panel.getByRole("link")).toHaveCount(10);
+    await expect(panel.getByRole("link")).toHaveCount(width >= 1024 ? 12 : 10);
     let previousRight = 0;
     let firstTop: number | undefined;
     for (const group of groups) {
@@ -96,7 +104,7 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1440, 1920]) {
       await section.getByRole("link").first().hover();
       await expect(panel).toHaveAttribute("data-open", "true");
     }
-    await expect(panel.locator("img, button")).toHaveCount(0);
+    await expect(panel.locator("button")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`header-${width}.png`) });
     await page.mouse.click(width / 2, 780);
@@ -115,24 +123,47 @@ test("keyboard, Escape, Tab dismissal and reduced motion", async ({ page }) => {
   await page.keyboard.press("ArrowDown");
   await expect(panel.getByRole("link").first()).toBeFocused();
   await page.keyboard.press("End");
-  await expect(panel.getByRole("link", { name: "Security" })).toBeFocused();
+  await expect(panel.getByRole("link", { name: "Try BlueMind AI" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(panel).toHaveAttribute("data-open", "false");
   await expect(trigger).toBeFocused();
   await page.keyboard.press("ArrowUp");
-  await expect(panel.getByRole("link", { name: "Security" })).toBeFocused();
+  await expect(panel.getByRole("link", { name: "Try BlueMind AI" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(panel).toHaveAttribute("data-open", "false");
   for (let attempt = 0; attempt < 8; attempt += 1) {
     await trigger.focus();
     await page.keyboard.press("ArrowUp");
-    await expect(panel.getByRole("link", { name: "Security" })).toBeFocused();
+    await expect(panel.getByRole("link", { name: "Try BlueMind AI" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
     await expect(panel).toHaveAttribute("data-open", "false");
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(panel).toHaveCSS("transition-duration", "0s");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await trigger.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(panel.getByRole("link", { name: "Security" })).toBeFocused();
+});
+
+test("announcement links open the Hello page and the existing chat", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[aria-controls="header-navigation"]').hover();
+  const card = page.getByRole("complementary", { name: "BlueMind AI announcement" });
+  await card.getByRole("link", { name: "Learn more" }).click();
+  await expect(page).toHaveURL(/\/about-bluemind-ai$/);
+  await expect(page.getByRole("main")).toHaveText("Hello");
+  await expect(page.getByRole("main")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator("header, footer, aside")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("main")).toHaveText("Hello");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await page.locator('[aria-controls="header-navigation"]').hover();
+  await card.getByRole("link", { name: "Try BlueMind AI" }).click();
+  await expect(page).toHaveURL(/\/ask-ai$/);
+  await expect(page.locator("textarea").first()).toBeVisible();
 });
 
 test("touch toggling, languages and short-screen scrolling", async ({ browser }) => {

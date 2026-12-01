@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useLocalization } from "./localization-provider";
 import { cookieConsentCopy } from "./cookie-consent-copy";
 import styles from "./cookie-consent.module.css";
@@ -38,6 +39,7 @@ export function CookieSettingsButton({ label }: { label: string }) {
 }
 
 export default function CookieConsent() {
+  const pathname = usePathname();
   const { locale } = useLocalization();
   const copy = cookieConsentCopy[locale];
   const [consent, setConsent] = useState<CookieConsentState | null>(null);
@@ -73,7 +75,7 @@ export default function CookieConsent() {
     setCustomizing(false);
   }
 
-  if (!visible) return null;
+  if (!visible || pathname === "/about-bluemind-ai") return null;
   if (customizing) return <div className={styles.dialog} role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setCustomizing(false); }}>
     <section className={styles.dialogCard} role="dialog" aria-modal="true" aria-labelledby="cookie-settings-title" dir={locale === "ar" ? "rtl" : "ltr"} data-no-translate>
       <div className={styles.dialogHeader}><h2 id="cookie-settings-title">{copy.settingsTitle}</h2><button className={styles.closeButton} type="button" onClick={() => setCustomizing(false)} aria-label={copy.close}>×</button></div>

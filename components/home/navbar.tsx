@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Check, ChevronDown, Globe2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BrandLockup } from "../brand-lockup";
@@ -40,6 +41,11 @@ function pathMatches(href: string, activePath: string) {
   return activePath === href;
 }
 
+function visibleNavigationLinks(container: HTMLElement | null) {
+  return container ? Array.from(container.querySelectorAll<HTMLAnchorElement>("a[href]"))
+    .filter(link => link.getClientRects().length > 0) : [];
+}
+
 type NavbarProps = {
   activePath?: string;
   menuOpen?: boolean;
@@ -58,6 +64,7 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
   const languageRef = useRef<HTMLDivElement>(null);
   const dropdownCloseTimer = useRef<number | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [dropdownPresent, setDropdownPresent] = useState(false);
   const selectedLanguage = languages.find((language) => language.code === locale) ?? languages[0];
   const languageText = languageUi[locale];
   const textEffects = activePath === "/";
@@ -72,6 +79,7 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
     clearDropdownTimer();
     setLanguageOpen(false);
     onMenuOpenChange(false);
+    setDropdownPresent(true);
     setDropdownOpen(true);
   };
 
@@ -80,12 +88,20 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
     dropdownCloseTimer.current = window.setTimeout(() => {
       dropdownCloseTimer.current = null;
       setDropdownOpen(false);
-    }, 180);
+    }, 40);
   };
+
+  useEffect(() => {
+    if (dropdownOpen || !dropdownPresent) return;
+    // Keep the closing panel hoverable so CSS can reverse its current transform.
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const timer = window.setTimeout(() => setDropdownPresent(false), motion.matches ? 0 : 300);
+    return () => window.clearTimeout(timer);
+  }, [dropdownOpen, dropdownPresent]);
 
   const focusDropdownItem = (index = 0) => {
     const menu = document.getElementById("header-navigation");
-    const links = menu ? Array.from(menu.querySelectorAll<HTMLAnchorElement>("a[href]")) : [];
+    const links = visibleNavigationLinks(menu);
     links.at(index)?.focus({ preventScroll: true });
   };
 
@@ -249,13 +265,14 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
           className={styles.desktopDropdown}
           aria-label={languageText.mainNavigation}
           data-open={dropdownOpen}
-          inert={!dropdownOpen}
+          data-present={dropdownPresent}
+          inert={!dropdownPresent}
           data-no-translate
-          onPointerEnter={clearDropdownTimer}
+          onPointerEnter={(event) => { if (event.pointerType === "mouse") openDropdown(); }}
           onPointerLeave={(event) => { if (event.pointerType === "mouse") scheduleDropdownClose(); }}
           onFocus={clearDropdownTimer}
           onKeyDown={(event) => {
-            const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>("a[href]"));
+            const links = visibleNavigationLinks(event.currentTarget);
             const index = links.indexOf(document.activeElement as HTMLAnchorElement);
             let next: number;
             if (event.key === "ArrowDown") next = (index + 1) % links.length;
@@ -267,7 +284,10 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
             links[next]?.focus({ preventScroll: true });
           }}
         >
-          <div className={styles.dropdownViewport}>
+          <div className={styles.dropdownClip}>
+          <div className={styles.dropdownViewport} onTransitionEnd={(event) => {
+            if (event.target === event.currentTarget && event.propertyName === "transform" && !dropdownOpen) setDropdownPresent(false);
+          }}>
             {desktopNavGroups.map((group, index) => (
               <section key={group.id} className={styles.dropdownColumn} data-group={group.id} aria-labelledby={`header-heading-${group.id}`} dir={locale === "ar" ? "rtl" : "ltr"}>
                 <h2 id={`header-heading-${group.id}`} className={styles.dropdownHeading}>{groupLabels[locale][index]}</h2>
@@ -278,7 +298,16 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
                 </ul>
               </section>
             ))}
-            <div className={styles.dropdownAdSlot} aria-hidden="true" />
+            <aside className={styles.dropdownAdSlot} aria-label="BlueMind AI announcement" dir="ltr">
+              <span className={styles.dropdownAdLabel}>Announcement</span>
+              <Image className={styles.dropdownAdImage} src="/images/bluemind-ai-announcement.jpg" alt="BlueMind AI. Plan your website with BlueMind AI." width={1280} height={720} sizes="160px" />
+              <p className={styles.dropdownAdCopy}>Share your idea. Our team builds your website.</p>
+              <div className={styles.dropdownAdLinks}>
+                <Link href="/about-bluemind-ai" onClick={() => { clearDropdownTimer(); setDropdownOpen(false); }}>Learn more <span aria-hidden="true">&#8250;</span></Link>
+                <Link href="/ask-ai" onClick={() => { clearDropdownTimer(); setDropdownOpen(false); }}>Try BlueMind AI <span aria-hidden="true">&#8250;</span></Link>
+              </div>
+            </aside>
+          </div>
           </div>
         </nav>
       </div>
