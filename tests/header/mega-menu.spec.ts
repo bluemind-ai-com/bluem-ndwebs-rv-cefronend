@@ -10,8 +10,8 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("bluemind-language", "en"));
 });
 
-for (const width of [307, 375, 390, 430, 768, 1024, 1440]) {
-  test(`one Menu button, centered three-column panel and pointer bridge at ${width}px`, async ({ page }, testInfo) => {
+for (const width of [307, 375, 390, 430, 768, 1024, 1440, 1920]) {
+  test(`responsive Menu layout and pointer bridge at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
@@ -41,17 +41,51 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1440]) {
     await page.mouse.move(button.x + button.width / 2, box.y + 16, { steps: 12 });
     await page.waitForTimeout(300);
     await expect(panel).toHaveAttribute("data-open", "true");
-    await expect(panel.getByRole("heading")).toHaveText(groups.map(group => group.label));
+    const surface = panel.locator('[class*="dropdownViewport"]');
+    const surfaceBox = (await surface.boundingBox())!;
+    expect(surfaceBox.x + surfaceBox.width / 2).toBeCloseTo(width / 2, 0);
+    // The transparent bridge must allow a slow horizontal move into the compact panel.
+    await page.mouse.move(surfaceBox.x + surfaceBox.width - 8, box.y + 16, { steps: 24 });
+    await page.waitForTimeout(300);
+    await expect(panel).toHaveAttribute("data-open", "true");
+    if (width >= 1024) {
+      await expect(panel.getByRole("heading")).toHaveCount(0);
+      expect(surfaceBox.width).toBeCloseTo(660, 0);
+      expect(surfaceBox.height).toBeLessThanOrEqual(230);
+      const links = panel.getByRole("link");
+      const slot = panel.locator('[class*="dropdownAdSlot"]');
+      await expect(slot).toBeVisible();
+      await expect(slot).toBeEmpty();
+      await expect(slot).toHaveAttribute("aria-hidden", "true");
+      const slotBox = (await slot.boundingBox())!;
+      for (let row = 0; row < 5; row += 1) {
+        const left = (await links.nth(row).boundingBox())!;
+        const middle = (await links.nth(row + 5).boundingBox())!;
+        expect(left.y).toBeCloseTo(middle.y, 0);
+        expect(left.height).toBeCloseTo(middle.height, 0);
+        expect(left.height).toBeGreaterThanOrEqual(40);
+        expect(left.x + left.width).toBeLessThan(middle.x);
+        expect(middle.x + middle.width).toBeLessThan(slotBox.x);
+        expect(left.width).toBeCloseTo(middle.width, 0);
+        expect(left.width).toBeCloseTo(slotBox.width, 0);
+      }
+    } else {
+      await expect(panel.getByRole("heading")).toHaveText(groups.map(group => group.label));
+      await expect(panel.locator('[class*="dropdownAdSlot"]')).toBeHidden();
+    }
     await expect(panel.getByRole("link")).toHaveCount(10);
     let previousRight = 0;
     let firstTop: number | undefined;
     for (const group of groups) {
       const section = panel.locator(`section[aria-labelledby="header-heading-${group.id}"]`);
-      const bounds = (await section.boundingBox())!;
-      expect(bounds.x).toBeGreaterThan(previousRight);
-      previousRight = bounds.x + bounds.width;
-      firstTop ??= bounds.y;
-      expect(bounds.y).toBeCloseTo(firstTop, 0);
+      if (width < 1024) {
+        const bounds = (await section.boundingBox())!;
+        expect(bounds.x).toBeGreaterThan(previousRight);
+        previousRight = bounds.x + bounds.width;
+        firstTop ??= bounds.y;
+        expect(bounds.y).toBeCloseTo(firstTop, 0);
+        await expect(section.getByRole("heading")).toHaveCSS("border-bottom-width", "1px");
+      }
       await expect(section.getByRole("link")).toHaveText(group.links.map(([label]) => label));
       for (const [label, href] of group.links) {
         const link = section.getByRole("link", { name: label, exact: true });
@@ -59,7 +93,6 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1440]) {
         await expect(link).toHaveAttribute("href", href);
         expect(await link.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
       }
-      await expect(section.getByRole("heading")).toHaveCSS("border-bottom-width", "1px");
       await section.getByRole("link").first().hover();
       await expect(panel).toHaveAttribute("data-open", "true");
     }

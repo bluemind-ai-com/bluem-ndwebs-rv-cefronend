@@ -93,10 +93,26 @@
 .dropdownColumn { min-width: 0; }
 .dropdownHeading { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid #c9dff5; color: #142d4e; font-size: 17px; font-weight: 600; line-height: 1.4; letter-spacing: 0; overflow-wrap: anywhere; }
 .dropdownLinks { margin: 0; padding: 0; list-style: none; }
+.dropdownAdSlot { display: none; }
 .desktopDropdownLink { min-width: 0; min-height: 44px; display: flex; align-items: center; padding: 10px 8px; border-radius: 8px; color: var(--bluemind-text); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; text-decoration: none; transition: color 150ms ease, background-color 150ms ease; }
 .desktopDropdownLink:hover,
 .desktopDropdownLink:focus-visible,
 .desktopDropdownLink[aria-current="page"] { color: var(--bluemind-blue); background: #edf3fa; outline: none; }
+@media (min-width: 1024px) {
+  .desktopDropdown[data-open="true"] { pointer-events: none; }
+  .desktopDropdown[data-open="true"]::before,
+  .desktopDropdown[data-open="true"] .dropdownViewport { pointer-events: auto; }
+  .desktopDropdown::before { height: 44px; }
+  .dropdownViewport { width: min(660px, 100%); margin-inline: auto; padding: 12px 16px; grid-template-rows: repeat(5, minmax(40px, auto)); grid-auto-flow: column; column-gap: 24px; row-gap: 0; box-shadow: 0 8px 24px rgb(20 45 78 / 8%); }
+  /* Shared rows align both link columns while retaining the mobile groups. */
+  .dropdownColumn,
+  .dropdownLinks { display: contents; }
+  .dropdownHeading { display: none; }
+  .dropdownColumn li { min-width: 0; grid-column: 1; }
+  .dropdownColumn[data-group="company"] li { grid-column: 2; }
+  .desktopDropdownLink { height: 100%; min-height: 40px; padding: 8px; }
+  .dropdownAdSlot { display: block; grid-column: 3; grid-row: 1 / span 5; }
+}
 .signInLink { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px; border: 0; border-radius: 999px; background: transparent; box-shadow: none; color: var(--bluemind-text); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; text-decoration: none; transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
 .signInLink[aria-current="page"] { color: var(--bluemind-blue); }
 .languageSelector { position: relative; display: inline-flex; align-items: center; }

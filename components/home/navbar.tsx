@@ -257,7 +257,7 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
         >
           <div className={styles.dropdownViewport}>
             {desktopNavGroups.map((group, index) => (
-              <section key={group.id} className={styles.dropdownColumn} aria-labelledby={`header-heading-${group.id}`} dir={locale === "ar" ? "rtl" : "ltr"}>
+              <section key={group.id} className={styles.dropdownColumn} data-group={group.id} aria-labelledby={`header-heading-${group.id}`} dir={locale === "ar" ? "rtl" : "ltr"}>
                 <h2 id={`header-heading-${group.id}`} className={styles.dropdownHeading}>{groupLabels[locale][index]}</h2>
                 <ul className={styles.dropdownLinks}>
                   {group.hrefs.map((href) => (
@@ -266,6 +266,7 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
                 </ul>
               </section>
             ))}
+            <div className={styles.dropdownAdSlot} aria-hidden="true" />
           </div>
         </nav>
       </div>
