@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Check, ChevronDown, Globe2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BrandLockup } from "../brand-lockup";
 import { useLocalization, type Locale } from "../localization-provider";
 import { publicNavigationLabels, publicNavigationLinks } from "../public-navigation";
@@ -52,6 +52,7 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const pendingDropdownFocus = useRef<number | null>(null);
   const pointerTypeRef = useRef("");
   const languageToggleRef = useRef<HTMLButtonElement>(null);
   const languageRef = useRef<HTMLDivElement>(null);
@@ -87,6 +88,13 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
     const links = menu ? Array.from(menu.querySelectorAll<HTMLAnchorElement>("a[href]")) : [];
     links.at(index)?.focus({ preventScroll: true });
   };
+
+  useLayoutEffect(() => {
+    if (!dropdownOpen || pendingDropdownFocus.current === null) return;
+    // Focus only after React removes inert from the newly opened panel.
+    focusDropdownItem(pendingDropdownFocus.current);
+    pendingDropdownFocus.current = null;
+  }, [dropdownOpen]);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -224,8 +232,12 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
             onKeyDown={(event) => {
               if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
               event.preventDefault();
-              openDropdown();
-              window.requestAnimationFrame(() => focusDropdownItem(event.key === "ArrowUp" ? -1 : 0));
+              const focusIndex = event.key === "ArrowUp" ? -1 : 0;
+              if (dropdownOpen) focusDropdownItem(focusIndex);
+              else {
+                pendingDropdownFocus.current = focusIndex;
+                openDropdown();
+              }
             }}
           >
             <span>{languageText.menu}</span>

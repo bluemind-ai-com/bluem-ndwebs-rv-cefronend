@@ -88,7 +88,7 @@
 .desktopDropdown { position: absolute; z-index: 40; left: 0; right: 0; top: 100%; padding-top: 10px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 160ms ease, visibility 160ms ease; }
 /* The transparent top padding bridges the pointer path into one stationary panel. */
 .desktopDropdown::before { position: absolute; inset-inline: 0; top: -24px; height: 24px; content: ""; }
-.desktopDropdown[data-open="true"] { opacity: 1; visibility: visible; pointer-events: auto; }
+.desktopDropdown[data-open="true"] { opacity: 1; visibility: visible; pointer-events: auto; transition-property: opacity; }
 .dropdownViewport { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; direction: ltr; padding: 28px 32px; max-height: calc(100dvh - var(--website-header-height, 86px) - 24px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid #dfe5ed; border-radius: 8px; background: #fff; box-shadow: 0 12px 32px rgb(20 45 78 / 10%); }
 .dropdownColumn { min-width: 0; }
 .dropdownHeading { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid #c9dff5; color: #142d4e; font-size: 17px; font-weight: 600; line-height: 1.4; letter-spacing: 0; overflow-wrap: anywhere; }

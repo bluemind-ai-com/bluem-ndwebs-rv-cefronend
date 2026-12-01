@@ -123,6 +123,14 @@ test("keyboard, Escape, Tab dismissal and reduced motion", async ({ page }) => {
   await expect(panel.getByRole("link", { name: "Security" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(panel).toHaveAttribute("data-open", "false");
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await trigger.focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(panel.getByRole("link", { name: "Security" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await expect(panel).toHaveAttribute("data-open", "false");
+  }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(panel).toHaveCSS("transition-duration", "0s");
 });
