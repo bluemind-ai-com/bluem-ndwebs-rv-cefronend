@@ -80,8 +80,6 @@
 .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; opacity: 1; transition: opacity 220ms ease, transform 220ms ease, visibility 0s linear 0s; }
 .empty[data-hidden="true"] { opacity: 0; visibility: hidden; transform: translateY(-8px); pointer-events: none; transition-delay: 0s, 0s, 220ms; }
 .empty .brandSymbol { --logo-size: 88px; margin-bottom: 18px; }
-/* Reuse the original symbol while compensating for its transparent canvas padding. */
-.empty .brandSymbol::before { mask-size: calc(88px * 1065 / 896) calc(88px * 1212 / 896); mask-position: calc(88px * -86 / 896) calc(88px * -300 / 896); }
 .chat .empty h1 { margin: 0; color: #000; font-size: 32px; line-height: 1.2; font-weight: 600; letter-spacing: 0; }
 .chat .empty p { margin: 12px 0 0; font-size: 17px; color: #525e6d; line-height: 1.5; }
 .chat .empty .emptyIntro { max-width: 52ch; margin-top: 6px; font-size: 14px; color: #697482; }
@@ -238,7 +236,6 @@
 .drawerInner { height: 100%; padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .accountFullScreen.chat[data-welcome="true"] .empty { justify-content: flex-end; padding-bottom: clamp(32px, 5vh, 56px); }
 .accountFullScreen.chat[data-welcome="true"] .empty .brandSymbol { --logo-size: 104px; margin-bottom: 20px; }
-.accountFullScreen.chat[data-welcome="true"] .empty .brandSymbol::before { mask-size: calc(104px * 1065 / 896) calc(104px * 1212 / 896); mask-position: calc(104px * -86 / 896) calc(104px * -300 / 896); }
 @media (max-width: 767px) {
   .chat, .chat[data-collapsed="true"] { grid-template-columns: minmax(0, 1fr); }
   .sidebar { display: none; }
@@ -247,7 +244,6 @@
   .chat .mobileMenu { display: inline-flex; }
   .empty { padding: 12px; }
   .empty .brandSymbol { --logo-size: 72px; margin-bottom: 14px; }
-  .empty .brandSymbol::before { mask-size: calc(72px * 1065 / 896) calc(72px * 1212 / 896); mask-position: calc(72px * -86 / 896) calc(72px * -300 / 896); }
   .chat .empty h1 { font-size: 27px; }
   .chat .empty p { font-size: 15px; margin-top: 10px; }
   .chat[data-test-site="true"] .welcomeLineViewport { height: 84px; margin-top: 10px; }
@@ -272,7 +268,6 @@
   .accountFullScreen .accountHistoryButton span, .accountFullScreen .accountBack span { display: none; }
   .accountFullScreen.chat[data-welcome="true"] .empty { padding-bottom: clamp(28px, 4vh, 44px); }
   .accountFullScreen.chat[data-welcome="true"] .empty .brandSymbol { --logo-size: 84px; margin-bottom: 16px; }
-  .accountFullScreen.chat[data-welcome="true"] .empty .brandSymbol::before { mask-size: calc(84px * 1065 / 896) calc(84px * 1212 / 896); mask-position: calc(84px * -86 / 896) calc(84px * -300 / 896); }
   .chat .empty .emptyIntro { max-width: 34ch; font-size: 13px; }
 }
 
@@ -334,7 +329,6 @@
   .chat[data-collapsed="true"] .sidebarTitle { opacity: 0; visibility: hidden; }
   .chat .sidebarToggle { position: absolute; right: 0; top: 0; background: transparent; color: #59636f; }
   .sidebarToggle .toggleLogo { --logo-size: 30px; display: inline-grid; position: absolute; opacity: 1; pointer-events: none; }
-  .sidebarToggle .toggleLogo::before { background: var(--bluemind-blue); mask-size: calc(30px * 1065 / 896) calc(30px * 1212 / 896); mask-position: calc(30px * -86 / 896) calc(30px * -300 / 896); }
   .sidebarToggle .toggleGlyph { opacity: 0; }
   .chat .sidebar .newChat { border: 0; background: transparent; box-shadow: none; color: #414852; }
 }

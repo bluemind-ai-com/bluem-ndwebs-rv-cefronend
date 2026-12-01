@@ -3,28 +3,26 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-const sourcePath = process.argv[2] || fileURLToPath(new URL("../public/images/brand/bluemind-new-logo-transparent.png", import.meta.url));
+const sourcePath = process.argv[2] || fileURLToPath(new URL("../public/images/brand/bluemind-geometric-logo.png", import.meta.url));
 const source = await readFile(sourcePath);
 const hash = data => createHash("sha256").update(data).digest("hex");
 const publicDirectory = fileURLToPath(new URL("../public/", import.meta.url));
 const iconFiles = new Map([
-  [16, "bluemind-new-16.png"],
-  [32, "bluemind-new-32.png"],
-  [48, "bluemind-new-48.png"],
-  [64, "bluemind-new-64.png"],
-  [128, "bluemind-new-128.png"],
-  [152, "bluemind-new-152.png"],
-  [167, "bluemind-new-167.png"],
-  [180, "bluemind-new-180.png"],
-  [192, "bluemind-new-192.png"],
-  [512, "bluemind-new-512.png"],
+  [16, "bluemind-geometric-16.png"],
+  [32, "bluemind-geometric-32.png"],
+  [48, "bluemind-geometric-48.png"],
+  [64, "bluemind-geometric-64.png"],
+  [128, "bluemind-geometric-128.png"],
+  [152, "bluemind-geometric-152.png"],
+  [167, "bluemind-geometric-167.png"],
+  [180, "bluemind-geometric-180.png"],
+  [192, "bluemind-geometric-192.png"],
+  [512, "bluemind-geometric-512.png"],
 ]);
 
 await mkdir(new URL("../public/icons/", import.meta.url), { recursive: true });
 const icons = new Map();
 const icoFrames = [];
-const logoBounds = { left: 86, top: 310, width: 896, height: 876 };
-
 function roundedIconBackground(size) {
   const radius = Math.max(2, Math.round(size * 0.16));
   return Buffer.from(`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg"><rect width="${size}" height="${size}" rx="${radius}" fill="#ffffff"/></svg>`);
@@ -33,7 +31,6 @@ function roundedIconBackground(size) {
 async function makeIcon(size) {
   const logoSize = Math.max(10, Math.round(size * 0.66));
   const logo = await sharp(source)
-    .extract(logoBounds)
     .resize(logoSize, logoSize, { fit: "contain", position: "center", kernel: "lanczos3" })
     .png()
     .toBuffer();
