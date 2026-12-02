@@ -27,8 +27,7 @@ export default function ServicesPage() {
           <header className={styles.intro}>
             <h1 className={revealStyles.item} data-page-reveal-group="services-intro-title">Services</h1>
             <div className={`${styles.introCopy} ${revealStyles.item}`} data-page-reveal-group="services-intro-copy">
-              <p className={styles.headline}>You bring the idea. We handle the rest.</p>
-              <p>Tell us what you want, and we’ll turn your idea into a polished, ready-to-use website — without the technical headaches.</p>
+              <p>We build websites that help you showcase your services, sell products, or take bookings online.</p>
             </div>
             <div className={`${styles.introActions} ${revealStyles.item}`} data-page-reveal-group="services-intro-action">
               <AiComingSoonLink href="/ask-ai" className={styles.aiButton}>Ask BlueMind AI</AiComingSoonLink>

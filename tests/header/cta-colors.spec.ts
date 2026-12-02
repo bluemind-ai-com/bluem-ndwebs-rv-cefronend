@@ -3,6 +3,11 @@ import { expect, test, type Locator } from "@playwright/test";
 const white = "rgb(255, 255, 255)";
 const navy = "rgb(42, 70, 110)";
 const assistantLabels = { en: "Ask BlueMind AI", ar: "اسأل BlueMind AI", sv: "Fråga BlueMind AI" };
+const serviceDescriptions = {
+  en: "We build websites that help you showcase your services, sell products, or take bookings online.",
+  ar: "نصمّم ونطوّر مواقع تساعدك على عرض خدماتك، أو بيع منتجاتك، أو استقبال الحجوزات عبر الإنترنت.",
+  sv: "Vi bygger webbplatser där du kan visa dina tjänster, sälja produkter eller ta emot bokningar online.",
+};
 
 async function checkColor(button: Locator, color: string) {
   await expect(button).toHaveCSS("color", color);
@@ -35,7 +40,16 @@ for (const locale of ["en", "ar", "sv"] as const) {
         for (const action of actions) await checkColor(page.locator(action.selector), action.color);
         await page.reload({ waitUntil: "domcontentloaded" });
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
-        if (path === "/services") await expect(page.locator(actions[0].selector)).toHaveText(assistantLabels[locale]);
+        if (path === "/services") {
+          await expect(page.locator(actions[0].selector)).toHaveText(assistantLabels[locale]);
+          const description = page.locator('[data-page-reveal-group="services-intro-copy"] p');
+          await expect(description).toHaveCount(1);
+          await expect(description).toHaveText(serviceDescriptions[locale]);
+          await expect(description).toHaveCSS("direction", locale === "ar" ? "rtl" : "ltr");
+          await expect(description).toHaveCSS("text-align", "start");
+          expect(await description.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        }
         for (const action of actions) {
           const button = page.locator(action.selector);
           await checkColor(button, action.color);
