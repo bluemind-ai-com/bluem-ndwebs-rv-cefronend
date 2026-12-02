@@ -1,0 +1,18 @@
+.scope { min-width: 0; overflow-x: clip; --home-reveal-distance: 56px; }
+.scope [data-home-reveal="left"] { --home-reveal-start: calc(-1 * var(--home-reveal-distance)); }
+.scope [data-home-reveal="right"] { --home-reveal-start: var(--home-reveal-distance); }
+
+@keyframes home-scroll-entry {
+  from { opacity: 0; translate: var(--home-reveal-start) 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scope [data-home-reveal-state="pending"] { opacity: 0; translate: var(--home-reveal-start) 0; }
+  .scope [data-home-reveal-state="visible"] {
+    animation: home-scroll-entry 1s cubic-bezier(.22, 1, .36, 1) backwards;
+    animation-delay: var(--home-reveal-delay, 0ms);
+  }
+}
+
+@media (max-width: 767px) { .scope { --home-reveal-distance: 24px; } }

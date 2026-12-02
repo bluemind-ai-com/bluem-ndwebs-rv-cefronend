@@ -33,17 +33,17 @@ export default function WhatWeDo() {
 
   return <section className={styles.section} data-what-we-do data-no-translate dir={locale === "ar" ? "rtl" : "ltr"} aria-labelledby="what-we-do-title">
     <div className={styles.inner}>
-      <div className={styles.intro}>
-        <div className={styles.introCopy}>
+      <div className={styles.intro} data-home-reveal-group="what-we-do">
+        <div className={styles.introCopy} data-home-reveal="left">
           <h2 id="what-we-do-title" className={styles.title}>{titles[locale]}</h2>
           <p className={styles.subtitle}>{subtitles[locale]}</p>
           <ComingSoonLink href="/quote" kind="pricing" className={styles.introCta}><TextActionLabel light underline={false}>{introCtas[locale]}</TextActionLabel></ComingSoonLink>
         </div>
-        <div className={styles.folioArtwork} data-folio-devices dir="ltr">
+        <div className={styles.folioArtwork} data-folio-devices dir="ltr" data-home-reveal="right">
           <Image src="/images/folio-books/folio-books-devices.webp" alt={text.desktop} width={1536} height={1024} sizes="(max-width: 620px) calc(100vw - 40px), 650px" priority />
         </div>
       </div>
-      <div className={styles.examplesCard} data-demo-examples>
+      <div className={styles.examplesCard} data-demo-examples data-home-reveal-group="examples" data-home-reveal="right">
         <h3 className={styles.examplesTitle}>{exampleTitles[locale]}</h3>
         <p className={styles.examplesDescription} data-demo-description>{exampleDescriptions[locale]}</p>
         <div className={styles.types} aria-label={exampleTitles[locale]} data-demo-categories>

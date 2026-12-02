@@ -151,10 +151,12 @@ export default function BlueMindAiDemo() {
       aria-labelledby="bluemind-ai-title"
     >
       <div className={styles.inner}>
-        <p className={styles.transition} data-ai-transition>{sectionText.transition}</p>
-        <h2 id="bluemind-ai-title" className={styles.title}>{sectionText.title}</h2>
-        <p className={styles.description}>{sectionText.description}</p>
-        <div className={styles.plannerStage} data-ai-demo>
+        <p className={styles.transition} data-ai-transition data-home-reveal-group="idea" data-home-reveal="left">{sectionText.transition}</p>
+        <div data-home-reveal-group="ai-copy" data-home-reveal="left">
+          <h2 id="bluemind-ai-title" className={styles.title}>{sectionText.title}</h2>
+          <p className={styles.description}>{sectionText.description}</p>
+        </div>
+        <div className={styles.plannerStage} data-ai-demo data-home-reveal-group="ai-preview" data-home-reveal="right">
           <div className={styles.plannerGlow} aria-hidden="true" />
           <div
             className={styles.plannerField}
@@ -167,9 +169,11 @@ export default function BlueMindAiDemo() {
             <span className={styles.caret} aria-hidden="true" />
           </div>
         </div>
-        <AiComingSoonLink href="/ask-ai?source=homepage-planner&new=1" className={styles.cta}>
-          <TextActionLabel light underline={false}>{sectionText.cta}</TextActionLabel>
-        </AiComingSoonLink>
+        <div data-home-reveal-group="ai-action" data-home-reveal="left">
+          <AiComingSoonLink href="/ask-ai?source=homepage-planner&new=1" className={styles.cta}>
+            <TextActionLabel light underline={false}>{sectionText.cta}</TextActionLabel>
+          </AiComingSoonLink>
+        </div>
       </div>
     </section>
   );

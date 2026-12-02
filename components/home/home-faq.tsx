@@ -13,7 +13,7 @@ export default function HomeFaq() {
   return (
     <section className={styles.section} data-home-faq>
       <div className={styles.inner}>
-        <FaqList id="home-faq-title" items={copy.items.slice(0, 3)} title={copy.title} />
+        <FaqList id="home-faq-title" items={copy.items.slice(0, 3)} title={copy.title} scrollReveal />
         <Link href="/faq" className={styles.link}>{copy.viewAll}</Link>
       </div>
     </section>
