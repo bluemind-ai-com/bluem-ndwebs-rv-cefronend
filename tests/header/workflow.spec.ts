@@ -40,6 +40,15 @@ for (const locale of ["en", "ar", "sv"] as const) {
       await expect(root.locator("h1")).toHaveText(translate("How We Work"));
       await expect(root.locator("header p")).toHaveCount(1);
       await expect(root.locator("header p")).toHaveText(translate(workflowHeadline));
+      const content = root.locator("[data-workflow-entry]").locator("..");
+      const bounds = (await content.boundingBox())!;
+      expect(bounds.width).toBeLessThanOrEqual(760);
+      expect(Math.abs(bounds.x + bounds.width / 2 - width / 2)).toBeLessThan(2);
+      for (const element of await root.locator("header h1, header p").all()) {
+        await expect(element).toHaveCSS("text-align", "center");
+        const box = (await element.boundingBox())!;
+        expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2);
+      }
       await expect(root.locator("[data-page-reveal-group], [data-reveal-state]")).toHaveCount(0);
       await expect(root.locator('[aria-label="How We Work principles"]')).toHaveCount(0);
       await expect(page.locator('[data-route="/how-we-work"]')).not.toHaveAttribute("data-route-transition");
@@ -55,6 +64,12 @@ for (const locale of ["en", "ar", "sv"] as const) {
         await expect.poll(() => step.evaluate(el => el.getAnimations().length)).toBe(0);
         expect(await step.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
         await expect(step).toHaveCSS("translate", "none");
+        for (const element of await step.locator('div[aria-hidden="true"], h2, ul li, a').all()) {
+          await expect(element).toHaveCSS("text-align", "center");
+          const box = (await element.boundingBox())!;
+          expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2);
+          expect(box.width).toBeLessThanOrEqual(700);
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }
       const motions = (await records(page)).filter(item => item.target.startsWith("how-step-"));
