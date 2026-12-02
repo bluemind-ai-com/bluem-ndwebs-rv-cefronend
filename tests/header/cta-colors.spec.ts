@@ -46,7 +46,7 @@ for (const locale of ["en", "ar", "sv"] as const) {
           await expect(description).toHaveCount(1);
           await expect(description).toHaveText(serviceDescriptions[locale]);
           await expect(description).toHaveCSS("direction", locale === "ar" ? "rtl" : "ltr");
-          await expect(description).toHaveCSS("text-align", "start");
+          await expect(description).toHaveCSS("text-align", "center");
           expect(await description.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         }
@@ -58,6 +58,8 @@ for (const locale of ["en", "ar", "sv"] as const) {
           await checkColor(button, action.color);
           await button.focus();
           await checkColor(button, action.color);
+          // Focusing after history restoration can scroll the action under the pointer.
+          await button.hover();
           await page.mouse.down();
           await expect(button).toHaveJSProperty("tagName", "A");
           expect(await button.evaluate(element => element.matches(":active"))).toBe(true);
