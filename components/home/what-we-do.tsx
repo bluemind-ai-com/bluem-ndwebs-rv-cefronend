@@ -1,11 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { useLocalization } from "../localization-provider";
 import TextActionLabel from "../text-action-label";
-import { AiComingSoonLink, ComingSoonLink } from "../ai-coming-soon";
+import { ComingSoonLink } from "../ai-coming-soon";
 import { whatWeBuildCopy } from "./what-we-build-copy";
 import BlueMindAiDemo from "./bluemind-ai-demo";
 import CategoryDemoViewer from "./category-demo";
@@ -63,11 +62,6 @@ export default function WhatWeDo() {
         </div>
       </div>
       <p className={styles.features}>{text.features}</p>
-      <div className={styles.invitation}>
-        <p className={styles.invitationTitle}>{text.invitationTitle}</p>
-        <p className={styles.invitationBody}>{text.invitationBody}</p>
-      </div>
-      <AiComingSoonLink href="/ask-ai?source=what-we-build&new=1" className={styles.cta}><TextActionLabel light underline={false}>{text.cta}</TextActionLabel><ArrowUpRight size={18} aria-hidden="true" /></AiComingSoonLink>
     </div>
     <BlueMindAiDemo />
     {selectedCategory && <CategoryDemoViewer category={selectedCategory} onClose={closeDemo} />}
