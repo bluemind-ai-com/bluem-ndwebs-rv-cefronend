@@ -16,6 +16,11 @@ const titles = { en: "What We Do", ar: "شو منعمل؟", sv: "Vad vi gör" } 
 const subtitles = { en: "We build websites for your business.", ar: "نبني مواقع إلكترونية لشركتك.", sv: "Vi bygger webbplatser för ditt företag." } as const;
 const introCtas = { en: "Get started today", ar: "ابدأ اليوم", sv: "Kom igång idag" } as const;
 const exampleTitles = { en: "Website Examples", ar: "\u0623\u0645\u062b\u0644\u0629 \u0645\u0648\u0627\u0642\u0639", sv: "Exempel p\u00e5 webbplatser" } as const;
+const exampleDescriptions = {
+  en: "We built these examples so you can try them. Choose one to explore.",
+  ar: "صمّمنا هالنماذج حتى تقدر تجرّبها. اختَر واحد وشوف كيف بيشتغل.",
+  sv: "Vi har byggt de här exemplen så att du kan testa dem. Välj ett och prova.",
+} as const;
 
 export default function WhatWeDo() {
   const { locale } = useLocalization();
@@ -41,6 +46,7 @@ export default function WhatWeDo() {
       </div>
       <div className={styles.examplesCard} data-demo-examples>
         <h3 className={styles.examplesTitle}>{exampleTitles[locale]}</h3>
+        <p className={styles.examplesDescription} data-demo-description>{exampleDescriptions[locale]}</p>
         <div className={styles.types} aria-label={exampleTitles[locale]} data-demo-categories>
           {demoCategories.map(category => <button
             key={category.id}
