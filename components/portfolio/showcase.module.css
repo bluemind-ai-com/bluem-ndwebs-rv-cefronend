@@ -29,6 +29,13 @@ a.card {
   overflow: hidden;
 }
 .preview {
+  transition: filter 160ms ease, transform 160ms ease;
+}
+.card:hover .preview,
+.card:focus-visible .preview,
+.card:focus-within .preview {
+  filter: blur(2px);
+  transform: scale(1.025);
 }
 .cardCta {
   position: absolute;
@@ -68,6 +75,7 @@ a.card {
   color: #60656c;
 }
 .toolbar {
+  background: #fff;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -174,13 +182,6 @@ a.card {
 }
 .previewPhoto img {
   object-fit: cover;
-  transition: filter 160ms ease, transform 160ms ease;
-}
-.card:hover .previewPhoto img,
-.card:focus-visible .previewPhoto img,
-.card:focus-within .previewPhoto img {
-  filter: blur(2px);
-  transform: scale(1.025);
 }
 .preview[data-preview="photography"] .previewPhoto,
 .preview[data-preview="real-estate"] .previewPhoto,
@@ -274,4 +275,8 @@ a.card {
     transform: translate(-50%, 0);
     pointer-events: none;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview { transition: none; }
 }
