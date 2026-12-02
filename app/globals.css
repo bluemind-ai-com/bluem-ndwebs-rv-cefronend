@@ -671,6 +671,18 @@ a {
   }
 }
 
+/* A single first-screen entrance; inner hover/flip transforms remain independent. */
+@keyframes home-first-screen-entry {
+  from { opacity: .25; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.home-page) [data-home-entry] {
+    animation: home-first-screen-entry 1.15s cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+}
+
 /* Shared interaction for navigation links that are styled by their parent. */
 :where(a[class*="back"], [class*="desktopNav"] a) {
   text-decoration: none !important;

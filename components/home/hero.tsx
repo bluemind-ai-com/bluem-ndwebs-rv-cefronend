@@ -10,7 +10,7 @@ export default function Hero() {
   return (
     <section className={styles.hero} aria-labelledby="hero-title" data-hero>
       <div className={styles.inner}>
-        <div className={styles.copy}>
+        <div className={styles.copy} data-home-entry="copy">
           <h1 id="hero-title" className={styles.headline}>
             <span>Have a website idea?</span>{" "}
             <span>We'll build it.</span>

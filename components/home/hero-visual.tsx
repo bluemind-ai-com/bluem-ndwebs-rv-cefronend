@@ -12,6 +12,7 @@ export default function HeroVisual() {
       role="group"
       aria-label="Website design and development: a polished website layered in front of its React and TypeScript code, with small design and performance panels."
       data-hero-visual
+      data-home-entry="panels"
     >
       <div className={styles.windows}>
         <div className={`${styles.boardMover} ${styles.codeMover}`} aria-hidden="true">

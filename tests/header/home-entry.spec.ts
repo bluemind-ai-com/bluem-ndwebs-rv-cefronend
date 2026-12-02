@@ -3,10 +3,23 @@ import { expect, test } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   // Do not seed the intro's session key: a genuinely new visit must be immediate.
   await page.addInitScript(() => localStorage.setItem("bluemind-language", "en"));
+  await page.addInitScript(() => {
+    const records: Array<{ target: string | null; start: number | null; duration: number | string; delay: number; frames: ComputedKeyframe[] }> = [];
+    Object.assign(window, { homeEntryRecords: records });
+    document.addEventListener("animationstart", event => {
+      if (event.animationName !== "home-first-screen-entry") return;
+      const target = event.target as HTMLElement;
+      const animation = target.getAnimations().find(item => (item as CSSAnimation).animationName === event.animationName);
+      const effect = animation?.effect as KeyframeEffect | null;
+      if (!effect) return;
+      records.push({ target: target.getAttribute("data-home-entry"), start: animation?.startTime as number | null,
+        duration: Number(effect.getTiming().duration), delay: effect.getTiming().delay ?? 0, frames: effect.getKeyframes() });
+    });
+  });
 });
 
 for (const width of [307, 390, 768, 1363]) {
-  test(`home is immediately static on fresh load and repeated refresh at ${width}px`, async ({ page }) => {
+  test(`home enters once in sync on fresh load and each refresh at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     const errors: string[] = [];
     const introRequests: string[] = [];
@@ -17,6 +30,17 @@ for (const width of [307, 390, 768, 1363]) {
     for (let visit = 0; visit < 3; visit++) {
       if (visit === 0) await page.goto("/", { waitUntil: "domcontentloaded" });
       else await page.reload({ waitUntil: "domcontentloaded" });
+      await expect.poll(() => page.evaluate(() => (window as unknown as { homeEntryRecords: unknown[] }).homeEntryRecords.length)).toBe(3);
+      const records = await page.evaluate(() => (window as unknown as { homeEntryRecords: Array<{ target: string; start: number; duration: number; delay: number; frames: Array<{ opacity: string; transform: string }> }> }).homeEntryRecords);
+      expect(records.map(record => record.target).sort()).toEqual(["copy", "header", "panels"]);
+      expect(Math.max(...records.map(record => record.start)) - Math.min(...records.map(record => record.start))).toBeLessThan(20);
+      for (const record of records) {
+        expect(record.duration).toBe(1150);
+        expect(record.delay).toBe(0);
+        expect(record.frames[0]).toMatchObject({ opacity: "0.25", transform: "translateY(12px)" });
+        expect(record.frames[1]).toMatchObject({ opacity: "1", transform: "translateY(0px)" });
+      }
+      await expect.poll(() => page.locator("[data-home-entry]").evaluateAll(nodes => nodes.flatMap(node => node.getAnimations()).length)).toBe(0);
       const stage = page.locator('[data-route="/"]');
       await expect(page.locator("#hero-title")).toBeVisible();
       await expect(page.locator('[data-hero] a[href="/quote"]')).toBeVisible();
@@ -73,6 +97,32 @@ test("desktop card hover, keyboard flip and button hover remain interactive", as
   await expect.poll(() => quote.evaluate(node => new DOMMatrixReadOnly(getComputedStyle(node).transform).m42)).toBe(-2);
 });
 
+test("menu, language controls and scrolling do not replay the entrance", async ({ page }) => {
+  await page.setViewportSize({ width: 1363, height: 1000 });
+  await page.goto("/");
+  await expect.poll(() => page.locator("[data-home-entry]").evaluateAll(nodes => nodes.flatMap(node => node.getAnimations()).length)).toBe(0);
+  const menu = page.locator('button[aria-controls="header-navigation"]');
+  await menu.hover();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await page.locator('button[aria-controls="header-languages"]').click();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => scrollTo(0, 700));
+  await page.evaluate(() => scrollTo(0, 0));
+  expect(await page.evaluate(() => (window as unknown as { homeEntryRecords: unknown[] }).homeEntryRecords.length)).toBe(3);
+  expect(await page.locator("[data-home-entry]").evaluateAll(nodes => nodes.flatMap(node => node.getAnimations()).length)).toBe(0);
+});
+
+test("reduced motion shows the first screen immediately", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  for (const entry of await page.locator("[data-home-entry]").all()) {
+    await expect(entry).toHaveCSS("animation-name", "none");
+    await expect(entry).toHaveCSS("opacity", "1");
+    await expect(entry).toHaveCSS("transform", "none");
+  }
+});
+
 test("touch card still flips on tap", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 1000 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
@@ -88,9 +138,10 @@ test("touch card still flips on tap", async ({ browser }) => {
   await context.close();
 });
 
-test("internal pages keep reveal behavior; returning home does not replay entry", async ({ page }) => {
+test("internal pages keep their reveals and home never runs the old shared transition", async ({ page }) => {
   await page.goto("/about", { waitUntil: "networkidle" });
   const about = page.locator('[data-route="/about"]');
+  await expect(page.locator('[data-home-entry="header"]')).toHaveCSS("animation-name", "none");
   await expect(about).toHaveAttribute("data-reveal-ready", "true");
   expect(await about.locator("[data-reveal-state]").count()).toBeGreaterThan(0);
   await page.locator('header[data-scrolled] a[href="/"]').click();

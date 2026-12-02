@@ -197,7 +197,7 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
         setDropdownOpen(false);
       }
     }}>
-      <div className={styles.headerInner}>
+      <div className={styles.headerInner} data-home-entry="header">
         <Link className={styles.brand} href="/" aria-label="BlueMind Web Service home" onClick={() => { onMenuOpenChange(false); setLanguageOpen(false); clearDropdownTimer(); setDropdownOpen(false); }}><BrandLockup className={styles.headerBrand} logoClassName={styles.brandLogo} serviceClassName={styles.mobileService} priority solidLogo /></Link>
         <div className={styles.headerControls}>
           <div className={styles.languageSelector} ref={languageRef} data-no-translate>
