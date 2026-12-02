@@ -10,6 +10,10 @@
 .hero .ctaButton[href="/ask-ai"] { min-width: 190px; }
 .primaryCta { border-width: 2px; font-weight: 600; background: var(--bluemind-blue); color: #fff; border-color: var(--bluemind-blue); }
 .hero .primaryCta { background: var(--bluemind-blue); color: #fff; border-color: var(--bluemind-blue); box-shadow: 0 8px 18px #142d4e24; }
+.hero .primaryCta,
+.hero .primaryCta [data-text-action-label] { color: #fff !important; }
+.hero .ctaButton[href="/ask-ai"],
+.hero .ctaButton[href="/ask-ai"] span { color: var(--bluemind-heading) !important; }
 .hero .ctaButton:focus-visible { outline: 2px solid #477bad; outline-offset: 4px; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #477bad; }
 .hero .ctaButton {
   transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease, filter 160ms ease;

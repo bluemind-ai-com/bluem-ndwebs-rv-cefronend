@@ -49,6 +49,11 @@
   margin-top: 26px;
 }
 
+/* Override the shared header text color for this dark action in every state. */
+.intro .aiButton {
+  color: #fff !important;
+}
+
 .aiButton {
   min-height: 48px;
   display: inline-flex;

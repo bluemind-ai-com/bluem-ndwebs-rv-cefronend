@@ -31,7 +31,7 @@ export default function ServicesPage() {
               <p>Tell us what you want, and we’ll turn your idea into a polished, ready-to-use website — without the technical headaches.</p>
             </div>
             <div className={`${styles.introActions} ${revealStyles.item}`} data-page-reveal-group="services-intro-action">
-              <AiComingSoonLink href="/ask-ai" className={styles.aiButton}>Get Started with BlueMind AI</AiComingSoonLink>
+              <AiComingSoonLink href="/ask-ai" className={styles.aiButton}>Ask BlueMind AI</AiComingSoonLink>
             </div>
           </header>
 
