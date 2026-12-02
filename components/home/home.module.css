@@ -107,19 +107,30 @@
 .desktopDropdownLink:hover,
 .desktopDropdownLink:focus-visible,
 .desktopDropdownLink[aria-current="page"] { color: var(--bluemind-blue); background: #edf3fa; outline: none; }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
+  .desktopDropdown { left: 50%; right: auto; width: max(100%, min(1100px, calc(100vw - 48px))); transform: translateX(-50%); }
   .desktopDropdown[data-present="true"] { pointer-events: none; }
   .desktopDropdown[data-present="true"]::before { pointer-events: auto; }
   .desktopDropdown::before { height: 44px; }
-  .dropdownViewport { width: min(660px, 100%); margin-inline: auto; padding: 12px 16px; grid-template-rows: repeat(5, 40px) auto; grid-auto-flow: column; column-gap: 24px; row-gap: 0; box-shadow: 0 8px 24px rgb(20 45 78 / 8%); }
+  .dropdownViewport { width: min(1100px, 100%); margin-inline: auto; padding: 32px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40%; grid-template-rows: repeat(5, 46px) auto; grid-auto-flow: column; column-gap: 24px; row-gap: 0; box-shadow: 0 8px 24px rgb(20 45 78 / 8%); }
   /* Shared rows align both link columns while retaining the mobile groups. */
   .dropdownColumn,
   .dropdownLinks { display: contents; }
   .dropdownHeading { display: none; }
   .dropdownColumn li { min-width: 0; grid-column: 1; }
   .dropdownColumn[data-group="company"] li { grid-column: 2; }
-  .desktopDropdownLink { height: 100%; min-height: 40px; padding: 8px; }
-  .dropdownAdSlot { display: block; grid-column: 3; grid-row: 1 / span 6; min-width: 0; padding: 16px; border-radius: 8px; background: #f6f7f8; }
+  .desktopDropdownLink { height: 100%; min-height: 46px; padding: 8px; font-size: 17px; }
+  .dropdownAdSlot { display: block; grid-column: 3; grid-row: 1 / span 6; min-width: 0; padding: 16px; border-radius: 8px; background: #f6f7f8; container-type: inline-size; }
+  .dropdownAdArtwork { position: relative; width: 100%; aspect-ratio: 16 / 9; margin-top: 12px; overflow: hidden; border-radius: 6px; color: #061438; background: linear-gradient(90deg, rgb(55 99 133 / 3%) 1px, transparent 1px), linear-gradient(rgb(55 99 133 / 3%) 1px, transparent 1px), linear-gradient(180deg, #fff 0%, #fff 30%, #eafaff 43%, #a4e3fa 61%, #3898d1 77%, #124b87 91%, #041b41 100%); background-size: 14px 14px, 14px 14px, 100% 100%; }
+  .dropdownAdArtworkText { position: absolute; top: 26%; inset-inline: 5%; display: grid; gap: 5px; text-align: center; }
+  .dropdownAdArtworkTitle { font-family: Georgia, "Times New Roman", serif; font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: 0; white-space: nowrap; }
+  .dropdownAdArtworkSubtitle { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.25; letter-spacing: 0; text-wrap: balance; }
+  .header .dropdownAdArtworkTitle { font-family: Georgia, "Times New Roman", serif !important; }
+  .header .dropdownAdArtworkSubtitle { font-family: Arial, sans-serif !important; }
+  @container (min-width: 300px) {
+    .dropdownAdArtworkTitle { font-size: 44px; }
+    .dropdownAdArtworkSubtitle { font-size: 14px; }
+  }
 }
 .signInLink { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px; border: 0; border-radius: 999px; background: transparent; box-shadow: none; color: var(--bluemind-text); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; text-decoration: none; transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
 .signInLink[aria-current="page"] { color: var(--bluemind-blue); }

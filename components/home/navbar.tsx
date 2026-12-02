@@ -299,6 +299,12 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
             ))}
             <aside className={styles.dropdownAdSlot} aria-label="BlueMind AI announcement" dir="ltr">
               <span className={styles.dropdownAdLabel}>Announcement</span>
+              <div className={styles.dropdownAdArtwork} role="img" aria-label="BlueMind AI - Plan your website with BlueMind AI" data-no-translate>
+                <div className={styles.dropdownAdArtworkText} aria-hidden="true">
+                  <span className={styles.dropdownAdArtworkTitle}>BlueMind AI</span>
+                  <span className={styles.dropdownAdArtworkSubtitle}>Plan your website with BlueMind AI</span>
+                </div>
+              </div>
               <p className={styles.dropdownAdCopy}>Share your idea. Our team builds your website.</p>
               <div className={styles.dropdownAdLinks}>
                 <Link href="/about-bluemind-ai" onClick={() => { clearDropdownTimer(); setDropdownOpen(false); }}>Learn more <span aria-hidden="true">&#8250;</span></Link>

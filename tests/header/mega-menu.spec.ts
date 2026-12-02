@@ -51,10 +51,11 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1440, 1920]) {
     await page.mouse.move(surfaceBox.x + surfaceBox.width - 8, box.y + 16, { steps: 24 });
     await page.waitForTimeout(300);
     await expect(panel).toHaveAttribute("data-open", "true");
-    if (width >= 1024) {
+    if (width >= 768) {
       await expect(panel.getByRole("heading")).toHaveCount(0);
-      expect(surfaceBox.width).toBeCloseTo(660, 0);
-      expect(surfaceBox.height).toBeLessThanOrEqual(360);
+      expect(surfaceBox.width).toBeCloseTo(Math.min(1100, width - 48), 0);
+      expect(surfaceBox.height).toBeGreaterThan(350);
+      await expect(surface).toHaveCSS("padding", "32px");
       const links = panel.getByRole("link");
       const slot = panel.locator('[class*="dropdownAdSlot"]');
       await expect(slot).toBeVisible();
@@ -63,29 +64,45 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1440, 1920]) {
       await expect(slot.getByText("Announcement", { exact: true })).toBeVisible();
       await expect(slot.getByText("Share your idea. Our team builds your website.", { exact: true })).toBeVisible();
       await expect(slot.getByRole("link")).toHaveCount(2);
-      await expect(slot.getByRole("img")).toHaveCount(0);
+      const image = slot.getByRole("img");
+      await expect(image).toBeVisible();
+      await expect(image).toHaveAttribute("aria-label", "BlueMind AI - Plan your website with BlueMind AI");
+      await expect(image.getByText("BlueMind AI", { exact: true })).toBeVisible();
+      await expect(image.getByText("Plan your website with BlueMind AI", { exact: true })).toBeVisible();
+      await expect(image.locator("img")).toHaveCount(0);
+      for (const text of await image.locator("span").all()) {
+        expect(await text.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+      }
+      const imageBox = (await image.boundingBox())!;
+      expect(imageBox.width / imageBox.height).toBeCloseTo(1280 / 720, 2);
       const slotBox = (await slot.boundingBox())!;
+      expect(slotBox.width / (surfaceBox.width - 66)).toBeCloseTo(0.4, 2);
       for (let row = 0; row < 5; row += 1) {
         const left = (await links.nth(row).boundingBox())!;
         const middle = (await links.nth(row + 5).boundingBox())!;
         expect(left.y).toBeCloseTo(middle.y, 0);
         expect(left.height).toBeCloseTo(middle.height, 0);
-        expect(left.height).toBeGreaterThanOrEqual(40);
+        expect(left.height).toBeCloseTo(46, 0);
+        await expect(links.nth(row)).toHaveCSS("font-size", "17px");
+        if (row > 0) {
+          const previous = (await links.nth(row - 1).boundingBox())!;
+          expect(left.y - previous.y).toBeCloseTo(46, 0);
+        }
         expect(left.x + left.width).toBeLessThan(middle.x);
         expect(middle.x + middle.width).toBeLessThan(slotBox.x);
         expect(left.width).toBeCloseTo(middle.width, 0);
-        expect(left.width).toBeCloseTo(slotBox.width, 0);
+        expect(slotBox.width).toBeGreaterThan(left.width);
       }
     } else {
       await expect(panel.getByRole("heading")).toHaveText(groups.map(group => group.label));
       await expect(panel.locator('[class*="dropdownAdSlot"]')).toBeHidden();
     }
-    await expect(panel.getByRole("link")).toHaveCount(width >= 1024 ? 12 : 10);
+    await expect(panel.getByRole("link")).toHaveCount(width >= 768 ? 12 : 10);
     let previousRight = 0;
     let firstTop: number | undefined;
     for (const group of groups) {
       const section = panel.locator(`section[aria-labelledby="header-heading-${group.id}"]`);
-      if (width < 1024) {
+      if (width < 768) {
         const bounds = (await section.boundingBox())!;
         expect(bounds.x).toBeGreaterThan(previousRight);
         previousRight = bounds.x + bounds.width;
@@ -163,6 +180,44 @@ test("announcement links open the Hello page and the existing chat", async ({ pa
   await card.getByRole("link", { name: "Try BlueMind AI" }).click();
   await expect(page).toHaveURL(/\/ask-ai$/);
   await expect(page.locator("textarea").first()).toBeVisible();
+});
+
+test("announcement artwork stays consistent when switching languages", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/");
+  for (const language of [/Svenska/, /العربية/]) {
+    await page.locator('[aria-controls="header-languages"]').click();
+    await page.getByRole("menuitemradio", { name: language }).click();
+    await page.locator('[aria-controls="header-navigation"]').click();
+    const artwork = page.getByRole("img", { name: "BlueMind AI - Plan your website with BlueMind AI", exact: true });
+    await expect(artwork).toBeVisible();
+    await expect(artwork.getByText("BlueMind AI", { exact: true })).toHaveCSS("font-family", 'Georgia, "Times New Roman", serif');
+    await expect(artwork.getByText("Plan your website with BlueMind AI", { exact: true })).toHaveCSS("font-family", "Arial, sans-serif");
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("iPad touch opens both announcement destinations", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    localStorage.setItem("bluemind-language", "en");
+    sessionStorage.setItem("bluemind:brand-intro:v2", "complete");
+  });
+  await page.goto("/");
+  const trigger = page.locator('[aria-controls="header-navigation"]');
+  const card = page.getByRole("complementary", { name: "BlueMind AI announcement" });
+  await trigger.tap();
+  await expect(card).toBeVisible();
+  await card.getByRole("link", { name: "Learn more" }).tap();
+  await expect(page).toHaveURL(/\/about-bluemind-ai$/);
+  await expect(page.getByRole("main")).toHaveText("Hello");
+  await page.goBack();
+  await trigger.tap();
+  await card.getByRole("link", { name: "Try BlueMind AI" }).tap();
+  await expect(page).toHaveURL(/\/ask-ai$/);
+  await expect(page.locator("textarea").first()).toBeVisible();
+  await context.close();
 });
 
 test("touch toggling, languages and short-screen scrolling", async ({ browser }) => {
