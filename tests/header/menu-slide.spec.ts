@@ -14,6 +14,7 @@ for (const width of [307, 375, 390, 430, 768, 1440, 1920]) {
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("/");
     const header = page.locator("header[data-scrolled]");
+    await expect(header.locator('[data-home-entry="header"]')).toHaveCSS("transform", "none");
     const button = header.locator('[aria-controls="header-navigation"]');
     const panel = page.locator("#header-navigation");
     const surface = panel.locator('[class*="dropdownViewport"]');
@@ -60,7 +61,12 @@ for (const width of [307, 375, 390, 430, 768, 1440, 1920]) {
         return { samples, observer };
       });
       await page.mouse.move(width - 1, 850);
-      await page.waitForTimeout(70);
+      await page.waitForFunction(() => {
+        const nav = document.querySelector('#header-navigation')!;
+        const surface = nav.querySelector('[class*="dropdownViewport"]')!;
+        return nav.getAttribute("data-open") === "false"
+          && new DOMMatrixReadOnly(getComputedStyle(surface).transform).m42 < -5;
+      });
       await page.mouse.move(buttonBox.x + buttonBox.width / 2,
         attempt === 1 ? panelBox.y + 4 : buttonBox.y + buttonBox.height / 2);
       await expect(panel).toHaveAttribute("data-open", "true");
