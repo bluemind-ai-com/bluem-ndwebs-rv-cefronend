@@ -1,7 +1,6 @@
-import PageReveal from "../../components/page-reveal";
+import HomeScrollReveal from "../../components/home/home-scroll-reveal";
 import homeStyles from "../../components/home/home.module.css";
 import pageStyles from "../../components/page-identity.module.css";
-import revealStyles from "../../components/page-reveal.module.css";
 import { AiComingSoonLink } from "../../components/ai-coming-soon";
 import styles from "./services.module.css";
 
@@ -20,41 +19,45 @@ function PointList({ points }: { points: string[] }) {
 
 export default function ServicesPage() {
   return (
-    <div id="top" className={`${homeStyles.home} ${pageStyles.page}`}>
-      <PageReveal rootId="services-reveal-root" />
+    <div id="top" className={`services-page ${homeStyles.home} ${pageStyles.page}`}>
       <div className={pageStyles.body}>
         <div id="services-reveal-root" className={`${homeStyles.container} ${pageStyles.content} ${styles.content}`}>
-          <header className={styles.intro}>
-            <h1 className={revealStyles.item} data-page-reveal-group="services-intro-title">Services</h1>
-            <div className={`${styles.introCopy} ${revealStyles.item}`} data-page-reveal-group="services-intro-copy">
+          <header className={styles.intro} data-services-entry>
+            <h1>Services</h1>
+            <div className={styles.introCopy} data-services-description>
               <p>We build websites that help you showcase your services, sell products, or take bookings online.</p>
             </div>
-            <div className={`${styles.introActions} ${revealStyles.item}`} data-page-reveal-group="services-intro-action">
+            <div className={styles.introActions}>
               <AiComingSoonLink href="/ask-ai" className={styles.aiButton}>Ask BlueMind AI</AiComingSoonLink>
             </div>
           </header>
 
-          <div className={styles.sections}>
-            {services.map((service, index) => (
-              <section
-                key={service.title}
-                className={`${styles.section} ${revealStyles.item}`}
-                data-page-reveal-group={`services-section-${index + 1}`}
-                aria-labelledby={`service-${index + 1}`}
-              >
-                <div className={styles.number} aria-hidden="true">0{index + 1}</div>
-                <div className={styles.sectionCopy}>
-                  <h2 id={`service-${index + 1}`}>{service.title}</h2>
-                  <PointList points={[service.text]} />
-                </div>
-              </section>
-            ))}
-          </div>
+          <div className={styles.sectionReveal}>
+            <HomeScrollReveal>
+              <div className={styles.sections}>
+                {services.map((service, index) => (
+                  <section
+                    key={service.title}
+                    className={styles.section}
+                    data-home-reveal-group={`services-section-${index + 1}`}
+                    data-home-reveal="left"
+                    aria-labelledby={`service-${index + 1}`}
+                  >
+                    <div className={styles.number} aria-hidden="true">0{index + 1}</div>
+                    <div className={styles.sectionCopy}>
+                      <h2 id={`service-${index + 1}`}>{service.title}</h2>
+                      <PointList points={[service.text]} />
+                    </div>
+                  </section>
+                ))}
+              </div>
 
-          <section className={`${styles.cta} ${revealStyles.item}`} data-page-reveal-group="services-cta" aria-labelledby="services-cta-title">
-            <h2 id="services-cta-title">Have an idea for your website?</h2>
-            <PointList points={["Tell us what you have in mind. We’ll help turn it into a real website."]} />
-          </section>
+              <section className={styles.cta} data-home-reveal-group="services-cta" data-home-reveal="left" aria-labelledby="services-cta-title">
+                <h2 id="services-cta-title">Have an idea for your website?</h2>
+                <PointList points={["Tell us what you have in mind. We’ll help turn it into a real website."]} />
+              </section>
+            </HomeScrollReveal>
+          </div>
         </div>
       </div>
     </div>

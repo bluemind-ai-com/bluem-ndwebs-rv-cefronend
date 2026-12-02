@@ -688,6 +688,11 @@ a {
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes services-first-screen-entry {
+  from { opacity: .25; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   body:has(.home-page) [data-home-entry] {
     animation: home-first-screen-entry 1.15s cubic-bezier(.22, 1, .36, 1) backwards;
@@ -699,6 +704,10 @@ a {
   body:has(.workflow-page) [data-home-entry="header"],
   .workflow-page [data-workflow-entry] {
     animation: workflow-first-screen-entry 1.15s cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  body:has(.services-page) [data-home-entry="header"],
+  .services-page [data-services-entry] {
+    animation: services-first-screen-entry 1.15s cubic-bezier(.22, 1, .36, 1) backwards;
   }
 }
 

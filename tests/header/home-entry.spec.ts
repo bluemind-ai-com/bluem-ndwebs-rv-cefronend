@@ -139,8 +139,8 @@ test("touch card still flips on tap", async ({ browser }) => {
 });
 
 test("internal pages keep their reveals and home never runs the old shared transition", async ({ page }) => {
-  await page.goto("/services", { waitUntil: "networkidle" });
-  const internal = page.locator('[data-route="/services"]');
+  await page.goto("/security", { waitUntil: "networkidle" });
+  const internal = page.locator('[data-route="/security"]');
   await expect(page.locator('[data-home-entry="header"]')).toHaveCSS("animation-name", "none");
   await expect(internal).toHaveAttribute("data-reveal-ready", "true");
   expect(await internal.locator("[data-reveal-state]").count()).toBeGreaterThan(0);

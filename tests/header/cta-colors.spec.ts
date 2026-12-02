@@ -42,7 +42,7 @@ for (const locale of ["en", "ar", "sv"] as const) {
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
         if (path === "/services") {
           await expect(page.locator(actions[0].selector)).toHaveText(assistantLabels[locale]);
-          const description = page.locator('[data-page-reveal-group="services-intro-copy"] p');
+          const description = page.locator('[data-services-description] p');
           await expect(description).toHaveCount(1);
           await expect(description).toHaveText(serviceDescriptions[locale]);
           await expect(description).toHaveCSS("direction", locale === "ar" ? "rtl" : "ltr");

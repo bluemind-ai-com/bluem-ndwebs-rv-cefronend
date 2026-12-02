@@ -99,6 +99,11 @@
   gap: 0;
 }
 
+.sectionReveal > [data-home-scroll] { --home-reveal-distance: 48px; }
+@media (max-width: 767px) {
+  .sectionReveal > [data-home-scroll] { --home-reveal-distance: 20px; }
+}
+
 .section {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
