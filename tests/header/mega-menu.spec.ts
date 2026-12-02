@@ -7,7 +7,10 @@ const groups = [
 ];
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("bluemind-language", "en"));
+  await page.addInitScript(() => {
+    localStorage.setItem("bluemind-language", "en");
+    sessionStorage.setItem("bluemind:brand-intro:v2", "complete");
+  });
 });
 
 for (const width of [307, 375, 390, 430, 768, 1024, 1440, 1920]) {
@@ -60,11 +63,7 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1440, 1920]) {
       await expect(slot.getByText("Announcement", { exact: true })).toBeVisible();
       await expect(slot.getByText("Share your idea. Our team builds your website.", { exact: true })).toBeVisible();
       await expect(slot.getByRole("link")).toHaveCount(2);
-      const picture = slot.getByRole("img");
-      await expect(picture).toBeVisible();
-      await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-      const pictureBox = (await picture.boundingBox())!;
-      expect(pictureBox.width / pictureBox.height).toBeCloseTo(1280 / 720, 1);
+      await expect(slot.getByRole("img")).toHaveCount(0);
       const slotBox = (await slot.boundingBox())!;
       for (let row = 0; row < 5; row += 1) {
         const left = (await links.nth(row).boundingBox())!;
@@ -169,7 +168,10 @@ test("announcement links open the Hello page and the existing chat", async ({ pa
 test("touch toggling, languages and short-screen scrolling", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 307, height: 440 }, hasTouch: true });
   const page = await context.newPage();
-  await page.addInitScript(() => localStorage.setItem("bluemind-language", "en"));
+  await page.addInitScript(() => {
+    localStorage.setItem("bluemind-language", "en");
+    sessionStorage.setItem("bluemind:brand-intro:v2", "complete");
+  });
   await page.goto("/");
   const trigger = page.locator('[aria-controls="header-navigation"]');
   const panel = page.locator("#header-navigation");

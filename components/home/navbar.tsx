@@ -1,7 +1,6 @@
 ﻿"use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { Check, ChevronDown, Globe2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BrandLockup } from "../brand-lockup";
@@ -300,7 +299,6 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
             ))}
             <aside className={styles.dropdownAdSlot} aria-label="BlueMind AI announcement" dir="ltr">
               <span className={styles.dropdownAdLabel}>Announcement</span>
-              <Image className={styles.dropdownAdImage} src="/images/bluemind-ai-announcement.jpg" alt="BlueMind AI. Plan your website with BlueMind AI." width={1280} height={720} sizes="160px" />
               <p className={styles.dropdownAdCopy}>Share your idea. Our team builds your website.</p>
               <div className={styles.dropdownAdLinks}>
                 <Link href="/about-bluemind-ai" onClick={() => { clearDropdownTimer(); setDropdownOpen(false); }}>Learn more <span aria-hidden="true">&#8250;</span></Link>

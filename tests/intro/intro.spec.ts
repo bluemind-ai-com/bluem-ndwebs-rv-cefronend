@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { INTRO_CARDS, INTRO_PROMPT, INTRO_STORAGE_KEY, INTRO_TIMING as T } from "../../components/brand-intro/intro-config";
 import { cardFrame, introLayout, logoFrame, orbitPoint } from "../../components/brand-intro/intro-motion";
@@ -7,17 +7,7 @@ import { cardFrame, introLayout, logoFrame, orbitPoint } from "../../components/
 const sizes = [[307, 680], [375, 812], [390, 844], [430, 932], [768, 1024], [1440, 900], [844, 390]];
 const dialog = (page: Page) => page.getByRole("dialog", { name: "BlueMind introduction" });
 
-// Test-only drawings exercise geometry; they are never shipped as substitutes for the supplied PNGs.
-async function fixtures(page: Page) {
-  await page.route("**/images/intro/*.png", async (route) => {
-    const index = INTRO_CARDS.findIndex((card) => route.request().url().endsWith(card.file));
-    const card = INTRO_CARDS[index];
-    await route.fulfill({ contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${900 / card.ratio}"><rect width="100%" height="100%" fill="${index % 2 ? '#d9e7ef' : '#f1e7db'}"/><rect width="100%" height="60" fill="#15314b"/><text x="30" y="42" fill="white" font-size="28">TEST FIXTURE ${index + 1}</text></svg>` });
-  });
-}
-
 async function start(page: Page) {
-  await fixtures(page);
   const startTime = new Date("2026-12-02T12:00:00Z");
   await page.clock.install({ time: startTime });
   await page.clock.pauseAt(startTime);
@@ -31,6 +21,11 @@ async function start(page: Page) {
 test("release assets: all original PNG files are present", () => {
   const missing = INTRO_CARDS.filter(({ file }) => !existsSync(`public/images/intro/${file}`)).map(({ file }) => file);
   expect(missing, "Do not deploy until the original attachments are supplied and visually reviewed.").toEqual([]);
+  for (const card of INTRO_CARDS) {
+    const bytes = readFileSync(`public/images/intro/${card.file}`);
+    expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(bytes.readUInt32BE(16) / bytes.readUInt32BE(20)).toBeCloseTo(card.ratio, 5);
+  }
 });
 
 test("continuous cafe emergence, two clockwise orbits, bounded cards and exact logo target", () => {
@@ -41,6 +36,10 @@ test("continuous cafe emergence, two clockwise orbits, bounded cards and exact l
     const first = cardFrame(0, T.send, l);
     expect(first).toMatchObject({ x: input.x, y: input.y, width: input.width, reveal: 0 });
     expect(cardFrame(0, T.send + 160, l).reveal).toBeGreaterThan(0);
+    for (const time of [T.send + 160, 2900, 3300]) {
+      const cafe = cardFrame(0, time, l);
+      expect(cafe.x + cafe.width / 2).toBeCloseTo(l.cx, 5);
+    }
     const before = cardFrame(0, T.orbit - 0.01, l);
     const after = cardFrame(0, T.orbit, l);
     expect(Math.abs(before.x - after.x) + Math.abs(before.y - after.y)).toBeLessThan(0.1);
@@ -82,6 +81,9 @@ for (const [width, height] of sizes) {
     await page.clock.runFor(1300);
     await expect(dialog(page)).toHaveAttribute("data-phase", "orbit");
     await expect(page.locator("[data-intro-card]")).toHaveCount(5);
+    for (const image of await page.locator("[data-intro-card] img").all()) {
+      expect(await image.evaluate((node) => (node as HTMLImageElement).complete && (node as HTMLImageElement).naturalWidth > 0)).toBe(true);
+    }
     for (const card of await page.locator("[data-intro-card]").all()) {
       const bounds = await card.boundingBox();
       expect(bounds!.x).toBeGreaterThanOrEqual(0);

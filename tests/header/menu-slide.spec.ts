@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("bluemind-language", "en"));
+  await page.addInitScript(() => {
+    localStorage.setItem("bluemind-language", "en");
+    sessionStorage.setItem("bluemind:brand-intro:v2", "complete");
+  });
 });
 
 for (const width of [307, 375, 390, 430, 768, 1440, 1920]) {

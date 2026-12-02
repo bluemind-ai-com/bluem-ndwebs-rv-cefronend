@@ -36,7 +36,7 @@ export function cardFrame(index: number, time: number, l: IntroLayout) {
   const start = index === 0 ? T.send : T.send + 160 + index * 65;
   const p = ease(progress(time, start, T.orbit));
   const width = mix(index === 0 ? l.input.width : l.cardWidth * 0.6, l.cardWidth, p);
-  const originX = index === 0 ? l.input.x : l.cx - width / 2;
+  const originCenterX = index === 0 ? l.input.x + l.input.width / 2 : l.cx;
   const originY = index === 0 ? l.input.y : l.input.y + l.input.height / 2;
   const initialReveal = Math.min(1, l.input.height / (l.input.width / ratio));
   const revealProgress = progress(time, start, T.orbit);
@@ -44,7 +44,7 @@ export function cardFrame(index: number, time: number, l: IntroLayout) {
     ? (revealProgress < 0.12 ? initialReveal * revealProgress / 0.12 : mix(initialReveal, 1, (revealProgress - 0.12) / 0.88))
     : 1;
   return {
-    x: mix(originX, orbit.x - width / 2, p),
+    x: mix(originCenterX, orbit.x, p) - width / 2,
     y: mix(originY, orbit.y - width / ratio / 2, p),
     width, reveal, opacity: index === 0 ? Number(time >= start) : progress(time, start, start + 220),
   };
