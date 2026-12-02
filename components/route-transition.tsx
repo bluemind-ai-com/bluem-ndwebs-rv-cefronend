@@ -15,7 +15,7 @@ export default function RouteTransition({ children }: { children: ReactNode }) {
   const pendingDirection = useRef<"forward" | "backward" | null>(null);
   const [navigationSignal, setNavigationSignal] = useState(0);
 
-  useRevealScope(stage, pathname, pathname === "/" || pathname === "/about" || pathname === "/how-we-work" || pathname === "/services" || pathname === "/ask-ai" || pathname === "/blue-mind-ai");
+  useRevealScope(stage, pathname, pathname === "/" || pathname === "/about" || pathname === "/about-bluemind-ai" || pathname === "/how-we-work" || pathname === "/services" || pathname === "/ask-ai" || pathname === "/blue-mind-ai");
 
   useLayoutEffect(() => {
     const pathChanged = previousPath.current !== pathname;
@@ -27,7 +27,7 @@ export default function RouteTransition({ children }: { children: ReactNode }) {
     if (restoredFrom) sessionStorage.removeItem("bluemind-current-route");
 
     const root = stage.current;
-    if (!root || pathname === "/" || pathname === "/about" || pathname === "/how-we-work" || pathname === "/services" || pathname === "/ask-ai" || pathname === "/blue-mind-ai" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!root || pathname === "/" || pathname === "/about" || pathname === "/about-bluemind-ai" || pathname === "/how-we-work" || pathname === "/services" || pathname === "/ask-ai" || pathname === "/blue-mind-ai" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const routeOrder = ["/", "/about", "/services", "/templates", "/how-we-work", "/care", "/our-work", "/contact", "/quote", "/faq", "/ask-ai", "/dashboard", "/my-project", "/blue-mind-ai", "/notifications", "/account"];
     const indexOf = (value: string) => { const index = routeOrder.indexOf(value); return index === -1 ? routeOrder.length : index; };

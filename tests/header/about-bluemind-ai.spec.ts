@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { learnMoreCopy } from "../../app/about-bluemind-ai/copy";
 
-const description = "BlueMind AI helps you organise your ideas, explore our services, and choose what suits your project. It collects your requirements and passes them to our team to design and build your website.";
+const description = learnMoreCopy.en.intro;
 
 for (const width of [307, 375, 390, 430, 768, 1024, 1363]) {
   test(`Learn more structure, artwork and homepage return at ${width}px`, async ({ page }, testInfo) => {
@@ -26,6 +27,9 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1363]) {
     await expect(back).toHaveAttribute("href", "/");
     await expect(artwork).toHaveCSS("aspect-ratio", "16 / 9");
     await expect(artwork).toHaveCSS("background-image", /linear-gradient/);
+    await paragraph.scrollIntoViewIfNeeded();
+    await expect(paragraph).toHaveCSS("opacity", "1");
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await page.waitForTimeout(1200);
     let bottom = 0;
     for (const element of [back, heading, subtitle, artwork, paragraph]) {

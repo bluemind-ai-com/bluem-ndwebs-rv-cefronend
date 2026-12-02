@@ -38,12 +38,21 @@
 .artwork { max-width: 660px; margin-inline: auto; }
 
 .description {
-  max-width: 660px;
   margin: 32px auto 0;
   font-size: 18px;
   line-height: 1.7;
   text-align: start;
 }
+
+.reading { max-width: 660px; margin-inline: auto; text-align: start; }
+.page [data-home-scroll] { --home-reveal-distance: 48px; }
+.section { margin-top: 48px; }
+.section h2 { margin: 0 0 20px; font-size: 28px; font-weight: 600; line-height: 1.4; letter-spacing: 0; }
+.section p { margin: 0 0 20px; font-size: 18px; line-height: 1.7; overflow-wrap: break-word; }
+.section p:last-child { margin-bottom: 0; }
+.resource a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px; }
+.resource a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.page[dir="rtl"] .back { text-align: right; }
 
 @media (max-width: 767px) {
   .page { padding: 16px 4px 40px; }
@@ -51,4 +60,8 @@
   .page h1 { font-size: 36px; }
   .subtitle { margin: 16px 0 24px; font-size: 18px; }
   .description { margin-top: 24px; font-size: 16px; }
+  .page [data-home-scroll] { --home-reveal-distance: 20px; }
+  .section { margin-top: 36px; }
+  .section h2 { font-size: 24px; margin-bottom: 16px; }
+  .section p { font-size: 16px; margin-bottom: 18px; }
 }
