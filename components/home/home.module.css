@@ -110,11 +110,12 @@
 .desktopDropdownLink:focus-visible,
 .desktopDropdownLink[aria-current="page"] { color: var(--bluemind-blue); background: #edf3fa; outline: none; }
 @media (min-width: 768px) {
-  .desktopDropdown { left: 50%; right: auto; width: max(100%, min(1100px, calc(100vw - 48px))); transform: translateX(-50%); }
+  .headerInner { max-width: 900px; width: calc(100% - 48px); }
+  .desktopDropdown { left: 0; right: 0; width: 100%; }
   .desktopDropdown[data-present="true"] { pointer-events: none; }
   .desktopDropdown[data-present="true"]::before { pointer-events: auto; }
   .desktopDropdown::before { height: 44px; }
-  .dropdownViewport { width: min(1100px, 100%); margin-inline: auto; padding: 32px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40%; grid-template-rows: minmax(0, 1fr) repeat(5, auto); grid-auto-flow: column; column-gap: 24px; row-gap: 0; box-shadow: 0 8px 24px rgb(20 45 78 / 8%); }
+  .dropdownViewport { width: 100%; margin-inline: auto; padding: 32px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40%; grid-template-rows: minmax(0, 1fr) repeat(5, auto); grid-auto-flow: column; column-gap: 24px; row-gap: 0; box-shadow: 0 8px 24px rgb(20 45 78 / 8%); }
   /* Shared rows align both link columns while retaining the mobile groups. */
   .dropdownColumn,
   .dropdownLinks { display: contents; }
@@ -131,14 +132,14 @@
   .dropdownColumn[data-group="company"] li:nth-child(4) { grid-row: 5; }
   .dropdownColumn[data-group="pricing"] li:nth-child(2),
   .dropdownColumn[data-group="company"] li:nth-child(5) { grid-row: 6; }
-  .desktopDropdownLink { min-height: 44px; margin-bottom: 20px; padding: 0 4px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; font-size: 16px; line-height: 24px; }
+  .desktopDropdownLink { min-height: 44px; margin-bottom: 18px; padding: 0 4px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; font-size: 16px; line-height: 24px; }
   .dropdownColumn[data-group="pricing"] li:last-child .desktopDropdownLink,
-  .dropdownColumn[data-group="company"] li:last-child .desktopDropdownLink { margin-bottom: 24px; }
-  .dropdownLinkDescription { display: block; color: #536276; font-size: 12px; line-height: 18px; white-space: nowrap; }
-  .dropdownAdSlot { display: block; grid-column: 3; grid-row: 1 / span 6; min-width: 0; padding: 24px 16px; border-radius: 8px; background: #f6f7f8; container-type: inline-size; }
+  .dropdownColumn[data-group="company"] li:last-child .desktopDropdownLink { margin-bottom: 32px; }
+  .dropdownLinkDescription { display: block; color: #536276; font-size: 13px; line-height: 20px; white-space: normal; }
+  .dropdownAdSlot { display: block; grid-column: 3; grid-row: 1 / span 6; min-width: 0; padding: 32px 20px; border-radius: 8px; background: #f6f7f8; container-type: inline-size; }
   .dropdownAdLabel { color: #142d4e; font-weight: 600; }
   .dropdownAdCopy { margin: 20px 0 16px; }
-  .dropdownAdLinks { gap: 4px; }
+  .dropdownAdLinks { display: flex; flex-wrap: wrap; gap: 4px 12px; }
   .dropdownAdArtwork { position: relative; width: 100%; aspect-ratio: 16 / 9; margin-top: 16px; overflow: hidden; border-radius: 6px; color: #061438; background: linear-gradient(90deg, rgb(55 99 133 / 3%) 1px, transparent 1px), linear-gradient(rgb(55 99 133 / 3%) 1px, transparent 1px), linear-gradient(180deg, #fff 0%, #fff 30%, #eafaff 43%, #a4e3fa 61%, #3898d1 77%, #124b87 91%, #041b41 100%); background-size: 14px 14px, 14px 14px, 100% 100%; }
   .dropdownAdArtworkText { position: absolute; top: 26%; inset-inline: 5%; display: grid; gap: 5px; text-align: center; }
   .dropdownAdArtworkTitle { font-family: Georgia, "Times New Roman", serif; font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: 0; white-space: nowrap; }
@@ -379,7 +380,7 @@
   }
 
   .headerInner {
-    width: min(1320px, calc(100% - 64px));
+    width: min(900px, calc(100% - 48px));
     min-height: 82px;
     padding: 0;
     gap: 22px;

@@ -31,16 +31,16 @@ const groupLabels: Record<Locale, readonly string[]> = {
 const noop = () => {};
 
 const linkDescriptions: Record<string, Record<Locale, string>> = {
-  "/services": { en: "See what we can build for you", sv: "Se vad vi kan bygga åt dig", ar: "شوف شو فينا نبني إلك" },
-  "/templates": { en: "Find a style for your website", sv: "Hitta din webbplatsstil", ar: "اختَر شكل موقعك" },
-  "/ask-ai": { en: "Plan your website with our AI", sv: "Planera din webbplats med AI", ar: "خطّط لموقعك مع مساعدنا" },
-  "/quote": { en: "Get a price for your website", sv: "Få ett pris för din webbplats", ar: "اعرف سعر موقعك" },
-  "/care": { en: "Keep your website up to date", sv: "Håll din webbplats uppdaterad", ar: "خلّي موقعك محدّث" },
-  "/about": { en: "Meet the team behind BlueMind", sv: "Lär känna teamet bakom oss", ar: "تعرّف على فريق BlueMind" },
-  "/how-we-work": { en: "From your idea to a website", sv: "Från din idé till en webbplats", ar: "من فكرتك لموقع جاهز" },
-  "/contact": { en: "Talk to us about your project", sv: "Prata med oss om ditt projekt", ar: "احكي معنا عن مشروعك" },
-  "/faq": { en: "Find answers to your questions", sv: "Hitta svar på dina frågor", ar: "لاقي أجوبة لأسئلتك" },
-  "/security": { en: "Learn how we protect your data", sv: "Så skyddar vi dina uppgifter", ar: "اعرف كيف منحمي بياناتك" },
+  "/services": { en: "See what we build.", sv: "Se vad vi bygger.", ar: "شوف شو منبني." },
+  "/templates": { en: "Find your website style.", sv: "Hitta din webbplatsstil.", ar: "اختَر شكل موقعك." },
+  "/ask-ai": { en: "Plan your website with AI.", sv: "Planera din webbplats med AI.", ar: "خطّط لموقعك مع مساعدنا." },
+  "/quote": { en: "Get a website price.", sv: "Få ett pris för din webbplats.", ar: "اعرف سعر موقعك." },
+  "/care": { en: "Keep your website updated.", sv: "Håll din webbplats uppdaterad.", ar: "خلّي موقعك محدّث." },
+  "/about": { en: "Meet the BlueMind team.", sv: "Lär känna vårt team.", ar: "تعرّف على فريق BlueMind." },
+  "/how-we-work": { en: "From idea to website.", sv: "Från idé till webbplats.", ar: "من فكرتك لموقع جاهز." },
+  "/contact": { en: "Tell us about your project.", sv: "Berätta om ditt projekt.", ar: "احكي معنا عن مشروعك." },
+  "/faq": { en: "Find helpful answers.", sv: "Hitta svar på dina frågor.", ar: "لاقي أجوبة لأسئلتك." },
+  "/security": { en: "How we protect your data.", sv: "Så skyddar vi dina uppgifter.", ar: "اعرف كيف منحمي بياناتك." },
 };
 
 function publicLabel(href: string, locale: Locale) {
@@ -320,8 +320,8 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
               </div>
               <p className={styles.dropdownAdCopy}>Share your idea. Our team builds your website.</p>
               <div className={styles.dropdownAdLinks}>
-                <Link href="/about-bluemind-ai" onClick={() => { clearDropdownTimer(); setDropdownOpen(false); }}>Learn more <span aria-hidden="true">&#8250;</span></Link>
                 <Link href="/ask-ai" onClick={() => { clearDropdownTimer(); setDropdownOpen(false); }}>Try BlueMind AI <span aria-hidden="true">&#8250;</span></Link>
+                <Link href="/about-bluemind-ai" onClick={() => { clearDropdownTimer(); setDropdownOpen(false); }}>Learn more <span aria-hidden="true">&#8250;</span></Link>
               </div>
             </aside>
           </div>
