@@ -677,9 +677,19 @@ a {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* A distinct name restarts the persistent header when entering About from Home. */
+@keyframes about-first-screen-entry {
+  from { opacity: .25; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   body:has(.home-page) [data-home-entry] {
     animation: home-first-screen-entry 1.15s cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  body:has(.about-page) [data-home-entry="header"],
+  .about-page [data-about-entry] {
+    animation: about-first-screen-entry 1.15s cubic-bezier(.22, 1, .36, 1) backwards;
   }
 }
 

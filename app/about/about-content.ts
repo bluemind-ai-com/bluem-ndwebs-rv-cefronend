@@ -1,38 +1,7 @@
-export type AboutSection = {
-  id: string;
-  title: string;
-  points: string[];
-};
-
 export type WorkStep = {
   title: string;
   points: string[];
 };
-
-export const aboutIntro = "Websites built around your ideas, with professional work, clear communication, and fair pricing.";
-
-export const aboutSections: AboutSection[] = [
-  {
-    id: "why-choose-us",
-    title: "Why Choose Us",
-    points: [
-      "We work fast without compromising on quality.",
-      "We keep you involved throughout the entire project.",
-      "Want something changed? Just tell us, and we’ll work with you to adjust it.",
-      "Your feedback matters at every step.",
-    ],
-  },
-  {
-    id: "what-makes-us-different",
-    title: "What Makes Us Different",
-    points: [
-      "We have deep knowledge of web design and development.",
-      "We pay attention to every detail.",
-      "We make working with us simple and flexible.",
-      "High-quality websites without the high price.",
-    ],
-  },
-];
 
 export const workflowHeadline = "From your idea to a finished website.";
 export const workflowSupporting = "A simple process designed to keep you involved from the first idea to the final delivery.";

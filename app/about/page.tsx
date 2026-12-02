@@ -1,40 +1,46 @@
-import PageReveal from "../../components/page-reveal";
+"use client";
+
+import Link from "next/link";
+import HomeScrollReveal from "../../components/home/home-scroll-reveal";
+import { useLocalization } from "../../components/localization-provider";
 import homeStyles from "../../components/home/home.module.css";
 import pageStyles from "../../components/page-identity.module.css";
-import revealStyles from "../../components/page-reveal.module.css";
-import { aboutIntro, aboutSections } from "./about-content";
+import { aboutCopy } from "./about-copy";
 import styles from "./about.module.css";
 
-function PointList({ points }: { points: string[] }) {
-  return <ul className={styles.pointList}>{points.map(point => <li key={point}>{point}</li>)}</ul>;
-}
-
 export default function AboutPage() {
+  const { locale } = useLocalization();
+  const text = aboutCopy[locale];
   return (
-    <div id="top" className={`${homeStyles.home} ${pageStyles.page}`}>
-      <PageReveal rootId="about-reveal-root" />
-      <div className={pageStyles.body}>
-        <div id="about-reveal-root" className={`${homeStyles.container} ${pageStyles.content} ${styles.content}`}>
-          <header className={styles.intro}>
-            <h1 className={revealStyles.item} data-page-reveal-group="about-intro-title">About Us</h1>
-            <p className={revealStyles.item} data-page-reveal-group="about-intro-copy">{aboutIntro}</p>
+    <div id="top" className={`about-page ${homeStyles.home} ${pageStyles.page} ${styles.page}`} data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
+      <div className={`${pageStyles.body} ${styles.body}`}>
+        <div className={`${homeStyles.container} ${pageStyles.content} ${styles.content}`}>
+          <header className={styles.intro} data-about-entry>
+            <h1>{text.title}</h1>
+            <p>{text.intro}</p>
           </header>
 
-          <div className={styles.textSections}>
-            {aboutSections.map((section, index) => (
-              <section
-                key={section.id}
-                id={section.id}
-                className={`${styles.section} ${revealStyles.item}`}
-                data-page-reveal-group={`about-section-${index + 1}`}
-                aria-labelledby={`${section.id}-title`}
-              >
-                <div className={styles.sectionCopy}>
-                  <h2 id={`${section.id}-title`}>{section.title}</h2>
-                  <PointList points={section.points} />
-                </div>
-              </section>
-            ))}
+          <HomeScrollReveal>
+            <div className={styles.textSections}>
+              {text.sections.map((section, index) => (
+                <section
+                  key={section.id}
+                  id={section.id}
+                  className={styles.section}
+                  data-home-reveal-group={section.id}
+                  data-home-reveal={(index === 0) !== (locale === "ar") ? "left" : "right"}
+                  aria-labelledby={`${section.id}-title`}
+                >
+                  <div className={styles.sectionCopy}>
+                    <h2 id={`${section.id}-title`}>{section.title}</h2>
+                    <p>{section.description}</p>
+                  </div>
+                </section>
+              ))}
+            </div>
+          </HomeScrollReveal>
+          <div className={styles.nextStep}>
+            <Link href="/how-we-work">{text.link}</Link>
           </div>
         </div>
       </div>
