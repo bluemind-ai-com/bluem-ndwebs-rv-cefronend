@@ -393,7 +393,7 @@
   .header[data-scrolled="true"] {
     position: sticky;
     top: 0;
-    padding: 0;
+    padding: 16px 0 0;
     border: 0;
     background: transparent;
     box-shadow: none;
@@ -402,6 +402,8 @@
   }
 
   .headerInner {
+    min-height: 0;
+    padding-block: 4px;
     padding-inline: 18px;
     border: 1px solid #bac9db;
     border-radius: 999px;

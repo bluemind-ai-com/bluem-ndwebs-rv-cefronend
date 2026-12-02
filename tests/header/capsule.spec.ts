@@ -22,6 +22,17 @@ for (const setup of [
     const original = (await capsule.boundingBox())!;
     expect(original.width).toBe(Math.min(900, setup.width - 48));
     expect(original.x).toBe((setup.width - original.width) / 2);
+    expect(original.y).toBe(16);
+    expect(original.height).toBe(setup.width > 1240 ? 74 : 70);
+    await expect(capsule).toHaveCSS("padding-top", "4px");
+    await expect(capsule).toHaveCSS("padding-bottom", "4px");
+    await expect(capsule).toHaveCSS("backdrop-filter", "blur(14px)");
+    for (const control of await page.locator('button[aria-controls="header-navigation"], button[aria-controls="header-languages"]').all()) {
+      const bounds = (await control.boundingBox())!;
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+      expect(bounds.y).toBeGreaterThan(original.y);
+      expect(bounds.y + bounds.height).toBeLessThan(original.y + original.height);
+    }
     const menu = page.locator('button[aria-controls="header-navigation"]');
     for (const y of [0, 1200, 400, 0]) {
       await page.evaluate(y => scrollTo({ top: y, behavior: "instant" }), y);
@@ -58,11 +69,17 @@ for (const setup of [
   });
 }
 
-test("phone header stays unchanged", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await expect(page.locator("header[data-scrolled]")).toHaveCSS("position", "static");
-  const inner = page.locator('[data-home-entry="header"]');
-  await expect(inner).toHaveCSS("border-radius", "0px");
-  await expect(inner).toHaveCSS("border-top-width", "0px");
-});
+for (const width of [307, 390, 430]) {
+  test(`phone header stays unchanged at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await expect(page.locator("header[data-scrolled]")).toHaveCSS("position", "static");
+    const inner = page.locator('[data-home-entry="header"]');
+    await expect(inner).toHaveCSS("border-radius", "0px");
+    await expect(inner).toHaveCSS("border-top-width", "0px");
+    await expect(inner).toHaveCSS("transform", "none");
+    expect(await inner.boundingBox()).toMatchObject({ x: 12, y: 0, width: width - 24, height: 64 });
+    await expect(inner).toHaveCSS("padding-top", "4px");
+    await expect(inner).toHaveCSS("padding-bottom", "8px");
+  });
+}
