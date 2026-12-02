@@ -30,6 +30,19 @@ const groupLabels: Record<Locale, readonly string[]> = {
 };
 const noop = () => {};
 
+const linkDescriptions: Record<string, Record<Locale, string>> = {
+  "/services": { en: "See what we can build for you", sv: "Se vad vi kan bygga åt dig", ar: "شوف شو فينا نبني إلك" },
+  "/templates": { en: "Find a style for your website", sv: "Hitta din webbplatsstil", ar: "اختَر شكل موقعك" },
+  "/ask-ai": { en: "Plan your website with our AI", sv: "Planera din webbplats med AI", ar: "خطّط لموقعك مع مساعدنا" },
+  "/quote": { en: "Get a price for your website", sv: "Få ett pris för din webbplats", ar: "اعرف سعر موقعك" },
+  "/care": { en: "Keep your website up to date", sv: "Håll din webbplats uppdaterad", ar: "خلّي موقعك محدّث" },
+  "/about": { en: "Meet the team behind BlueMind", sv: "Lär känna teamet bakom oss", ar: "تعرّف على فريق BlueMind" },
+  "/how-we-work": { en: "From your idea to a website", sv: "Från din idé till en webbplats", ar: "من فكرتك لموقع جاهز" },
+  "/contact": { en: "Talk to us about your project", sv: "Prata med oss om ditt projekt", ar: "احكي معنا عن مشروعك" },
+  "/faq": { en: "Find answers to your questions", sv: "Hitta svar på dina frågor", ar: "لاقي أجوبة لأسئلتك" },
+  "/security": { en: "Learn how we protect your data", sv: "Så skyddar vi dina uppgifter", ar: "اعرف كيف منحمي بياناتك" },
+};
+
 function publicLabel(href: string, locale: Locale) {
   const index = publicNavigationLinks.findIndex(([candidate]) => candidate === href);
   return publicNavigationLabels[locale][index] ?? href;
@@ -292,7 +305,7 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
                 <h2 id={`header-heading-${group.id}`} className={styles.dropdownHeading}>{groupLabels[locale][index]}</h2>
                 <ul className={styles.dropdownLinks}>
                   {group.hrefs.map((href) => (
-                    <li key={href}><Link href={href} className={styles.desktopDropdownLink} aria-current={pathMatches(href, activePath) ? "page" : undefined} onClick={() => { clearDropdownTimer(); setDropdownOpen(false); }}>{publicLabel(href, locale)}</Link></li>
+                    <li key={href}><Link href={href} className={styles.desktopDropdownLink} aria-label={publicLabel(href, locale)} aria-current={pathMatches(href, activePath) ? "page" : undefined} onClick={() => { clearDropdownTimer(); setDropdownOpen(false); }}><span className={styles.dropdownLinkName}>{publicLabel(href, locale)}</span><span className={styles.dropdownLinkDescription}>{linkDescriptions[href][locale]}</span></Link></li>
                   ))}
                 </ul>
               </section>

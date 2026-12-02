@@ -55,12 +55,15 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1440, 1920]) {
       await expect(panel.getByRole("heading")).toHaveCount(0);
       expect(surfaceBox.width).toBeCloseTo(Math.min(1100, width - 48), 0);
       expect(surfaceBox.height).toBeGreaterThan(350);
-      await expect(surface).toHaveCSS("padding", "32px");
+      await expect(surface).toHaveCSS("padding-top", "32px");
+      await expect(surface).toHaveCSS("padding-left", width <= 900 ? "24px" : "32px");
       const links = panel.getByRole("link");
       const slot = panel.locator('[class*="dropdownAdSlot"]');
       await expect(slot).toBeVisible();
       await expect(slot).toHaveCSS("background-color", "rgb(246, 247, 248)");
-      await expect(slot).toHaveCSS("padding", "16px");
+      await expect(slot).toHaveCSS("padding", "24px 16px");
+      await expect(slot.getByText("Announcement", { exact: true })).toHaveCSS("color", "rgb(20, 45, 78)");
+      await expect(slot.getByText("Announcement", { exact: true })).toHaveCSS("font-weight", "600");
       await expect(slot.getByText("Announcement", { exact: true })).toBeVisible();
       await expect(slot.getByText("Share your idea. Our team builds your website.", { exact: true })).toBeVisible();
       await expect(slot.getByRole("link")).toHaveCount(2);
@@ -76,23 +79,31 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1440, 1920]) {
       const imageBox = (await image.boundingBox())!;
       expect(imageBox.width / imageBox.height).toBeCloseTo(1280 / 720, 2);
       const slotBox = (await slot.boundingBox())!;
-      expect(slotBox.width / (surfaceBox.width - 66)).toBeCloseTo(0.4, 2);
+      expect(slotBox.width / (surfaceBox.width - (width <= 900 ? 50 : 66))).toBeCloseTo(0.4, 2);
       for (let row = 0; row < 5; row += 1) {
         const left = (await links.nth(row).boundingBox())!;
         const middle = (await links.nth(row + 5).boundingBox())!;
         expect(left.y).toBeCloseTo(middle.y, 0);
         expect(left.height).toBeCloseTo(middle.height, 0);
         expect(left.height).toBeCloseTo(46, 0);
-        await expect(links.nth(row)).toHaveCSS("font-size", "17px");
+        await expect(links.nth(row)).toHaveCSS("font-size", "16px");
+        const name = (await links.nth(row).locator('[class*="dropdownLinkName"]').boundingBox())!;
+        const description = links.nth(row).locator('[class*="dropdownLinkDescription"]');
+        const descriptionBox = (await description.boundingBox())!;
+        expect(descriptionBox.y - name.y - name.height).toBeCloseTo(4, 0);
+        expect(descriptionBox.height).toBeCloseTo(18, 0);
+        expect(await description.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
         if (row > 0) {
           const previous = (await links.nth(row - 1).boundingBox())!;
-          expect(left.y - previous.y).toBeCloseTo(46, 0);
+          expect(left.y - previous.y - previous.height).toBeCloseTo(20, 0);
         }
         expect(left.x + left.width).toBeLessThan(middle.x);
         expect(middle.x + middle.width).toBeLessThan(slotBox.x);
         expect(left.width).toBeCloseTo(middle.width, 0);
         expect(slotBox.width).toBeGreaterThan(left.width);
       }
+      const lastDescription = (await links.nth(9).locator('[class*="dropdownLinkDescription"]').boundingBox())!;
+      expect(slotBox.y + slotBox.height - lastDescription.y - lastDescription.height).toBeCloseTo(24, 0);
     } else {
       await expect(panel.getByRole("heading")).toHaveText(groups.map(group => group.label));
       await expect(panel.locator('[class*="dropdownAdSlot"]')).toBeHidden();
@@ -110,7 +121,11 @@ for (const width of [307, 375, 390, 430, 768, 1024, 1440, 1920]) {
         expect(bounds.y).toBeCloseTo(firstTop, 0);
         await expect(section.getByRole("heading")).toHaveCSS("border-bottom-width", "1px");
       }
-      await expect(section.getByRole("link")).toHaveText(group.links.map(([label]) => label));
+      await expect(section.locator('[class*="dropdownLinkName"]')).toHaveText(group.links.map(([label]) => label));
+      for (const description of await section.locator('[class*="dropdownLinkDescription"]').all()) {
+        if (width >= 768) await expect(description).toBeVisible();
+        else await expect(description).toBeHidden();
+      }
       for (const [label, href] of group.links) {
         const link = section.getByRole("link", { name: label, exact: true });
         await expect(link).toBeVisible();
@@ -193,6 +208,11 @@ test("announcement artwork stays consistent when switching languages", async ({ 
     await expect(artwork).toBeVisible();
     await expect(artwork.getByText("BlueMind AI", { exact: true })).toHaveCSS("font-family", 'Georgia, "Times New Roman", serif');
     await expect(artwork.getByText("Plan your website with BlueMind AI", { exact: true })).toHaveCSS("font-family", "Arial, sans-serif");
+    for (const description of await page.locator('#header-navigation [class*="dropdownLinkDescription"]').all()) {
+      await expect(description).toBeVisible();
+      expect(await description.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+      await expect(description).toHaveCSS("white-space", "nowrap");
+    }
     await page.keyboard.press("Escape");
   }
 });
