@@ -67,8 +67,20 @@
   color: var(--bluemind-blue);
   font-size: 18px;
   line-height: 1.6;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  text-decoration: none;
+  text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
+
+.page .nextStep a:hover,
+.page .nextStep a:focus-visible {
+  text-decoration-line: underline;
+}
+
+.page .nextStep a:focus-visible { outline: none; }
 
 @media (max-width: 1050px) {
   .content { width: calc(100% - 56px); }
