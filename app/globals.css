@@ -182,6 +182,12 @@ body [data-home-end-flow] {
   background: transparent !important;
 }
 
+/* Let the shared document-bottom glow show through the homepage wrappers. */
+body .home-content,
+body .home-page {
+  background-color: transparent !important;
+}
+
 .site-ambient-shell .auth-page-main,
 .site-ambient-shell.auth-ambient .auth-page-main > main,
 .site-ambient-shell [data-chat-main="true"] {
