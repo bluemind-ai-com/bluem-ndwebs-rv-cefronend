@@ -186,17 +186,18 @@ test("keyboard, Escape, Tab dismissal and reduced motion", async ({ page }) => {
   await expect(panel.getByRole("link", { name: "Security" })).toBeFocused();
 });
 
-test("announcement links open the Hello page and the existing chat", async ({ page }) => {
+test("announcement links open the BlueMind AI page and the existing chat", async ({ page }) => {
   await page.goto("/");
   await page.locator('[aria-controls="header-navigation"]').hover();
   const card = page.getByRole("complementary", { name: "BlueMind AI announcement" });
   await card.getByRole("link", { name: "Learn more" }).click();
   await expect(page).toHaveURL(/\/about-bluemind-ai$/);
-  await expect(page.getByRole("main")).toHaveText("Hello");
-  await expect(page.getByRole("main")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(page.locator("header, footer, aside")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "BlueMind AI", exact: true })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator("header[data-scrolled]")).toBeVisible();
+  await expect(page.locator("footer")).toHaveCount(1);
   await page.reload();
-  await expect(page.getByRole("main")).toHaveText("Hello");
+  await expect(page.getByRole("heading", { name: "BlueMind AI", exact: true })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
   await page.locator('[aria-controls="header-navigation"]').hover();
@@ -239,7 +240,7 @@ test("iPad touch opens both announcement destinations", async ({ browser }) => {
   await expect(card).toBeVisible();
   await card.getByRole("link", { name: "Learn more" }).tap();
   await expect(page).toHaveURL(/\/about-bluemind-ai$/);
-  await expect(page.getByRole("main")).toHaveText("Hello");
+  await expect(page.getByRole("heading", { name: "BlueMind AI", exact: true })).toBeVisible();
   await page.goBack();
   await trigger.tap();
   await card.getByRole("link", { name: "Try BlueMind AI" }).tap();

@@ -1,6 +1,54 @@
 .page {
-  min-height: 100dvh;
-  padding: 24px;
+  width: min(100%, 900px);
+  padding: 24px 24px 64px;
   background: #fff;
-  color: #000;
+  color: var(--bluemind-text);
+  text-align: center;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  margin-bottom: 32px;
+  color: var(--bluemind-text);
+  font-size: 16px;
+  text-decoration: none;
+}
+
+.back:hover { text-decoration: underline; text-underline-offset: 4px; }
+.back:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+
+.page h1 {
+  margin: 0;
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.subtitle {
+  margin: 18px 0 32px;
+  font-size: 22px;
+  line-height: 1.5;
+}
+
+.artwork { max-width: 660px; margin-inline: auto; }
+
+.description {
+  max-width: 660px;
+  margin: 32px auto 0;
+  font-size: 18px;
+  line-height: 1.7;
+  text-align: start;
+}
+
+@media (max-width: 767px) {
+  .page { padding: 16px 4px 40px; }
+  .back { margin-bottom: 24px; font-size: 15px; }
+  .page h1 { font-size: 36px; }
+  .subtitle { margin: 16px 0 24px; font-size: 18px; }
+  .description { margin-top: 24px; font-size: 16px; }
 }

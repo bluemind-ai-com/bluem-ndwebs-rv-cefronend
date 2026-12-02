@@ -28,7 +28,7 @@ export default function WebsiteShell({ children }: { children: ReactNode }) {
     setMenuOpen(nextOpen);
   }, []);
   const customer = isCustomerPath(pathname);
-  const excluded = pathname === "/dashboard-preview" || pathname === "/menu" || pathname === "/about-bluemind-ai" || pathname.startsWith("/demo/restaurant");
+  const excluded = pathname === "/dashboard-preview" || pathname === "/menu" || pathname.startsWith("/demo/restaurant");
   const homePage = pathname === "/";
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);

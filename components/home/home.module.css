@@ -140,16 +140,6 @@
   .dropdownAdLabel { color: #142d4e; font-weight: 600; }
   .dropdownAdCopy { margin: 20px 0 16px; }
   .dropdownAdLinks { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-  .dropdownAdArtwork { position: relative; width: 100%; aspect-ratio: 16 / 9; margin-top: 16px; overflow: hidden; border-radius: 6px; color: #061438; background: linear-gradient(90deg, rgb(55 99 133 / 3%) 1px, transparent 1px), linear-gradient(rgb(55 99 133 / 3%) 1px, transparent 1px), linear-gradient(180deg, #fff 0%, #fff 30%, #eafaff 43%, #a4e3fa 61%, #3898d1 77%, #124b87 91%, #041b41 100%); background-size: 14px 14px, 14px 14px, 100% 100%; }
-  .dropdownAdArtworkText { position: absolute; top: 26%; inset-inline: 5%; display: grid; gap: 5px; text-align: center; }
-  .dropdownAdArtworkTitle { font-family: Georgia, "Times New Roman", serif; font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: 0; white-space: nowrap; }
-  .dropdownAdArtworkSubtitle { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.25; letter-spacing: 0; text-wrap: balance; }
-  .header .dropdownAdArtworkTitle { font-family: Georgia, "Times New Roman", serif !important; }
-  .header .dropdownAdArtworkSubtitle { font-family: Arial, sans-serif !important; }
-  @container (min-width: 300px) {
-    .dropdownAdArtworkTitle { font-size: 44px; }
-    .dropdownAdArtworkSubtitle { font-size: 14px; }
-  }
 }
 @media (min-width: 768px) and (max-width: 900px) {
   .dropdownViewport { padding-inline: 24px; column-gap: 12px; }
