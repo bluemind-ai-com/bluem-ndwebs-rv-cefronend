@@ -1,0 +1,65 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 10000;
+  color: #0b2541;
+  font-family: "Inter Variable", Arial, sans-serif;
+  letter-spacing: 0;
+}
+.backdrop, .orbitBackground { position: absolute; inset: 0; }
+.backdrop { background: linear-gradient(180deg, #8dcfe3 0%, #e8f7fb 29%, #fff 54%); }
+.orbitBackground { opacity: 0; background: linear-gradient(180deg, #fff 25%, #f6fcff 54%, #c5eafb 100%); }
+.chat { position: absolute; left: 50%; top: 53%; transform: translate(-50%, -50%); width: min(81%, 900px); text-align: center; }
+.title { font-size: 32px; font-weight: 650; line-height: 1.2; }
+.subtitle { margin-top: 12px; font-size: 17px; line-height: 1.5; }
+.input { height: 128px; margin-top: 30px; padding: 18px 22px; background: #fff; border: 1px solid #dce5eb; border-radius: 20px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; }
+.prompt { font-family: Georgia, "Times New Roman", serif; font-size: 21px; line-height: 1.5; min-height: 32px; }
+.prompt:empty::before { content: "Ask BlueMind anything..."; color: #78838b; }
+.tools, .tools > div { display: flex; align-items: center; }
+.tools { justify-content: space-between; color: #355268; }
+.tools > div { gap: 18px; }
+.send { width: 34px; height: 34px; border-radius: 50%; background: #123d5c; color: white; display: grid; place-items: center; }
+.suggestions { display: flex; justify-content: center; gap: 8px; margin-top: 17px; }
+.suggestions span { font-family: Georgia, "Times New Roman", serif; border: 1px solid #dae3e9; border-radius: 18px; padding: 7px 12px; font-size: 12px; white-space: nowrap; }
+.card, .fragment, .logo, .cursor { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; transform-origin: 0 0; pointer-events: none; }
+.card { border-radius: 8px; overflow: hidden; z-index: 2; }
+.card[data-intro-card="0"] { z-index: 3; }
+.card img { display: block; width: 100%; height: auto; }
+.fragment, .logo { z-index: 4; }
+.fragment img, .logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cursor { z-index: 5; }
+.caption { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(250px, 42%); text-align: center; font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 34px; line-height: 1.12; color: #0b2541; opacity: 0; }
+.caption > div { white-space: nowrap; }
+.skip { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); min-width: 44px; min-height: 44px; padding: 8px; border: 0; background: transparent; color: #16344b; font: inherit; font-size: 13px; cursor: pointer; z-index: 6; }
+.skip:focus-visible { outline: 2px solid #16344b; outline-offset: -2px; border-radius: 6px; }
+@media (max-width: 620px) {
+  .chat { width: calc(100% - 32px); }
+  .title { font-size: 28px; }
+  .subtitle { font-size: 15px; }
+  .input { height: 124px; padding: 16px; }
+  .prompt { font-size: 17px; }
+  .suggestions { gap: 5px; }
+  .suggestions span { font-size: 10px; padding: 7px 8px; }
+  .caption { font-size: 22px; }
+}
+@media (max-width: 350px) {
+  .prompt { font-size: 16px; }
+  .caption { font-size: 19px; }
+  .suggestions span { padding-inline: 5px; }
+}
+@media (max-height: 600px) {
+  .title { font-size: 28px; }
+  .subtitle { margin-top: 8px; }
+  .input { margin-top: 14px; height: 100px; padding-block: 10px; }
+  .prompt { font-size: 18px; }
+  .suggestions { margin-top: 10px; }
+  .suggestions span { padding-block: 4px; }
+}
+@media (max-height: 430px) {
+  .title { font-size: 24px; }
+  .caption { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } }
