@@ -9,6 +9,7 @@
   font-family: "Inter Variable", Arial, sans-serif;
   letter-spacing: 0;
 }
+.intro:focus { outline: none; }
 .backdrop, .orbitBackground { position: absolute; inset: 0; }
 .backdrop { background: linear-gradient(180deg, #8dcfe3 0%, #e8f7fb 29%, #fff 54%); }
 .orbitBackground { opacity: 0; background: linear-gradient(180deg, #fff 25%, #f6fcff 54%, #c5eafb 100%); }

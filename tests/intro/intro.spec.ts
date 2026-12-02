@@ -36,6 +36,26 @@ test("continuous cafe emergence, two clockwise orbits, bounded cards and exact l
     const first = cardFrame(0, T.send, l);
     expect(first).toMatchObject({ x: input.x, y: input.y, width: input.width, reveal: 0 });
     expect(cardFrame(0, T.send + 160, l).reveal).toBeGreaterThan(0);
+    for (let i = 1; i < 5; i++) {
+      expect(cardFrame(i, T.send + 179, l).opacity).toBe(0);
+      const start = T.send + 180 + (i - 1) * 90;
+      expect(cardFrame(i, start, l).opacity).toBe(0);
+      expect(cardFrame(i, start + 80, l).opacity).toBeGreaterThan(0);
+      const origin = cardFrame(i, start, l);
+      const destination = orbitPoint(i, 0, l);
+      expect(Math.abs(origin.x + origin.width / 2 - destination.x)).toBeLessThan(l.rx * 0.13);
+      expect(Math.abs(origin.y + origin.width / INTRO_CARDS[i].ratio / 2 - destination.y)).toBeLessThanOrEqual(24);
+    }
+    for (let time = T.send; time < T.orbit; time += 20) {
+      for (let i = 1; i < 5; i++) {
+        const a = cardFrame(i, time, l);
+        for (let j = i + 1; j < 5; j++) {
+          const b = cardFrame(j, time, l);
+          const overlaps = a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.width / INTRO_CARDS[j].ratio && a.y + a.width / INTRO_CARDS[i].ratio > b.y;
+          expect(overlaps, `supporting cards ${i}/${j} at ${time}ms, ${width}px`).toBe(false);
+        }
+      }
+    }
     for (const time of [T.send + 160, 2900, 3300]) {
       const cafe = cardFrame(0, time, l);
       expect(cafe.x + cafe.width / 2).toBeCloseTo(l.cx, 5);
@@ -78,7 +98,9 @@ for (const [width, height] of sizes) {
     await page.clock.runFor(750);
     await expect(dialog(page)).toHaveAttribute("data-phase", "emerge");
     await page.screenshot({ path: `test-results/intro/emergence-${width}.png` });
-    await page.clock.runFor(1300);
+    await page.clock.runFor(300);
+    await page.screenshot({ path: `test-results/intro/stagger-${width}.png` });
+    await page.clock.runFor(1000);
     await expect(dialog(page)).toHaveAttribute("data-phase", "orbit");
     await expect(page.locator("[data-intro-card]")).toHaveCount(5);
     for (const image of await page.locator("[data-intro-card] img").all()) {
@@ -92,10 +114,31 @@ for (const [width, height] of sizes) {
     }
     await page.screenshot({ path: `test-results/intro/orbit-${width}.png` });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.clock.runFor(4400);
+    for (let sample = 0; sample < 20; sample++) {
+      const clear = await page.evaluate(() => {
+        const caption = document.querySelector('[class*="caption"]')!.getBoundingClientRect();
+        return Array.from(document.querySelectorAll<HTMLElement>("[data-intro-card]")).every((card) => {
+          const box = card.getBoundingClientRect();
+          const matrix = new DOMMatrix(getComputedStyle(card).transform);
+          return matrix.a === 1 && matrix.b === 0 && matrix.c === 0 && matrix.d === 1 &&
+            (box.right <= caption.left || box.left >= caption.right || box.bottom <= caption.top || box.top >= caption.bottom);
+        });
+      });
+      expect(clear, "upright cards must leave the two-line caption clear").toBe(true);
+      await page.clock.runFor(150);
+    }
+    await page.clock.runFor(1400);
     await expect(dialog(page)).toHaveAttribute("data-phase", "hold");
     await page.screenshot({ path: `test-results/intro/logo-${width}.png` });
-    await page.clock.runFor(2180);
+    await page.clock.runFor(600);
+    await expect(dialog(page)).toHaveAttribute("data-phase", "handoff");
+    const skip = page.locator('button[aria-label="Skip introduction"]');
+    await expect(skip).toBeHidden();
+    await expect(skip).toBeDisabled();
+    await page.keyboard.press("Tab");
+    await expect(dialog(page)).toBeFocused();
+    await page.screenshot({ path: `test-results/intro/handoff-${width}.png` });
+    await page.clock.runFor(1580);
     const landing = await page.locator("[data-intro-logo]").boundingBox();
     const target = await page.locator("header [data-bluemind-logo]").boundingBox();
     expect(Math.abs(landing!.x - target!.x)).toBeLessThan(2);
@@ -119,12 +162,29 @@ test("Skip and Escape restore the homepage and focus", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Skip introduction" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Skip introduction" })).toBeFocused();
+  await page.clock.runFor(2900);
   await page.getByRole("button", { name: "Skip introduction" }).click();
   await expect(dialog(page)).toHaveCount(0);
   await page.evaluate((key) => sessionStorage.removeItem(key), INTRO_STORAGE_KEY);
   await page.reload();
   await expect(dialog(page)).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+});
+
+test("logo follows the measured header target during handoff", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await start(page);
+  await page.clock.runFor(9200);
+  // A late header position change must not leave the flying logo at a stale target.
+  await page.locator("header [data-bluemind-logo]").evaluate((node) => {
+    (node as HTMLElement).style.transform = "translate(18px, 6px) scale(0.9)";
+  });
+  await page.clock.runFor(1250);
+  const landing = await page.locator("[data-intro-logo]").boundingBox();
+  const target = await page.locator("header [data-bluemind-logo]").boundingBox();
+  for (const key of ["x", "y", "width", "height"] as const) expect(Math.abs(landing![key] - target![key])).toBeLessThan(2);
+  await page.clock.runFor(100);
   await expect(dialog(page)).toHaveCount(0);
 });
 

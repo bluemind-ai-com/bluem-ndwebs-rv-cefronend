@@ -10,7 +10,7 @@ export function introLayout(width: number, height: number, input: Rect, send: Re
   const cardWidth = Math.min(240, width * 0.235, height * 0.35);
   return {
     width, height, input, send, target, cardWidth, cx: width / 2, cy: height / 2,
-    rx: Math.max(0, Math.min(width * 0.32, (width - cardWidth) / 2 - 12)),
+    rx: Math.max(0, Math.min(width * 0.35, (width - cardWidth) / 2 - 12)),
     ry: Math.max(0, Math.min(height * 0.32, (height - cardWidth / 1.84) / 2 - 48)),
     logoSize: Math.min(300, width * 0.62, height * 0.58),
   };
@@ -33,11 +33,12 @@ export function cardFrame(index: number, time: number, l: IntroLayout) {
       width, reveal: 1, opacity: 1 - progress(time, T.converge + 100, T.assembled - 80),
     };
   }
-  const start = index === 0 ? T.send : T.send + 160 + index * 65;
+  const start = index === 0 ? T.send : T.send + 180 + (index - 1) * 90;
   const p = ease(progress(time, start, T.orbit));
   const width = mix(index === 0 ? l.input.width : l.cardWidth * 0.6, l.cardWidth, p);
-  const originCenterX = index === 0 ? l.input.x + l.input.width / 2 : l.cx;
-  const originY = index === 0 ? l.input.y : l.input.y + l.input.height / 2;
+  // Supporting cards emerge in their own orbit sectors, never from a shared stack.
+  const originCenterX = index === 0 ? l.input.x + l.input.width / 2 : mix(l.cx, orbit.x, 0.88);
+  const originY = index === 0 ? l.input.y : orbit.y - width / ratio / 2 + Math.min(24, l.height * 0.025);
   const initialReveal = Math.min(1, l.input.height / (l.input.width / ratio));
   const revealProgress = progress(time, start, T.orbit);
   const reveal = index === 0

@@ -88,7 +88,10 @@ export default function BrandIntro(_props: { replayOnRefresh?: boolean }) {
     skip.current?.focus({ preventScroll: true });
     const keyboard = (event: KeyboardEvent) => {
       if (event.key === "Escape") finish();
-      if (event.key === "Tab") { event.preventDefault(); skip.current?.focus({ preventScroll: true }); }
+      if (event.key === "Tab") {
+        event.preventDefault();
+        (skip.current?.disabled ? root.current : skip.current)?.focus({ preventScroll: true });
+      }
     };
     document.addEventListener("keydown", keyboard);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -112,7 +115,6 @@ export default function BrandIntro(_props: { replayOnRefresh?: boolean }) {
     let frame = 0;
     let elapsed = 0;
     let previous: number | null = null;
-    let measuredFlight = false;
     const visible = () => { previous = null; };
     document.addEventListener("visibilitychange", visible);
     const render = (now: number) => {
@@ -121,10 +123,14 @@ export default function BrandIntro(_props: { replayOnRefresh?: boolean }) {
       const l = layout.current;
       if (!l || !root.current) { finish(); return; }
       const t = Math.min(elapsed, T.end);
-      if (t >= T.flight && !measuredFlight) {
+      if (t >= T.flight) {
         const target = document.querySelector("header [data-bluemind-logo]");
         if (target) l.target = rect(target);
-        measuredFlight = true;
+        if (skip.current && !skip.current.disabled) {
+          skip.current.disabled = true;
+          skip.current.style.visibility = "hidden";
+          if (document.activeElement === skip.current) root.current.focus({ preventScroll: true });
+        }
       }
       root.current.dataset.phase = t < T.send ? "chat" : t < T.orbit ? "emerge" : t < T.converge ? "orbit" : t < T.assembled ? "assemble" : t < T.flight ? "hold" : "handoff";
       if (typed.current) typed.current.textContent = INTRO_PROMPT.slice(0, Math.floor(INTRO_PROMPT.length * progress(t, T.typing, T.typed)));
@@ -133,7 +139,7 @@ export default function BrandIntro(_props: { replayOnRefresh?: boolean }) {
       if (orbitBackground.current) orbitBackground.current.style.opacity = String(progress(t, T.send, T.orbit));
       if (caption.current) caption.current.style.opacity = String(progress(t, 3180, T.orbit) * (1 - progress(t, T.converge, T.converge + 350)));
       if (send.current) {
-        send.current.style.transform = `scale(${1 - 0.16 * Math.sin(Math.PI * progress(t, 2280, 2470))})`;
+        send.current.style.transform = `scale(${1 - 0.16 * Math.sin(Math.PI * progress(t, T.send - 80, T.send + 80))})`;
         send.current.style.backgroundColor = t < T.typing ? "#aebcc7" : "#123d5c";
       }
       if (cursor.current) {
@@ -177,7 +183,7 @@ export default function BrandIntro(_props: { replayOnRefresh?: boolean }) {
 
   if (!active) return null;
   return createPortal(
-    <div ref={root} className={styles.intro} role="dialog" aria-modal="true" aria-label="BlueMind introduction" data-no-translate data-reveal-exclude dir="ltr">
+    <div ref={root} className={styles.intro} role="dialog" tabIndex={-1} aria-modal="true" aria-label="BlueMind introduction" data-no-translate data-reveal-exclude dir="ltr">
       <div ref={backdrop} className={styles.backdrop}><div ref={orbitBackground} className={styles.orbitBackground} /></div>
       <div ref={chat} className={styles.chat} aria-hidden="true">
         <div className={styles.title}>BlueMind AI</div>
