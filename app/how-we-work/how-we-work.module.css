@@ -154,7 +154,15 @@
   color: var(--bluemind-blue);
   font-size: 18px;
   line-height: 1.6;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  text-decoration: none;
 }
+.ideaLink span { text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.stepContent .ideaLink:hover span,
+.stepContent .ideaLink:focus-visible span { text-decoration-line: underline; }
+.stepContent .ideaLink:focus-visible { outline: none; }
 .ideaLink svg { flex: 0 0 auto; }
 :global([dir="rtl"]) .ideaLink svg { transform: rotate(180deg); }
 @media (max-width: 767px) {
