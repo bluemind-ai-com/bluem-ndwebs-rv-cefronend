@@ -34,8 +34,15 @@ export default function HomeScrollReveal({ children }: { children: ReactNode }) 
       }, { threshold: 0.01, rootMargin: "0px 0px -8% 0px" });
     }
     groups.forEach(group => {
-      if (!observer || seen.current.has(group.dataset.homeRevealGroup!)) {
+      if (!observer) {
         show(group, false);
+        return;
+      }
+      if (seen.current.has(group.dataset.homeRevealGroup!)) {
+        // Restoring the saved locale must not cancel an entrance still in flight.
+        targets(group).forEach(target => {
+          if (target.dataset.homeRevealState !== "visible" || target.getAnimations().length === 0) target.dataset.homeRevealState = "shown";
+        });
         return;
       }
       targets(group).forEach(target => { target.dataset.homeRevealState = "pending"; });

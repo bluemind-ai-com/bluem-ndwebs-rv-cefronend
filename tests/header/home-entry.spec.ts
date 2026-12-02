@@ -139,11 +139,11 @@ test("touch card still flips on tap", async ({ browser }) => {
 });
 
 test("internal pages keep their reveals and home never runs the old shared transition", async ({ page }) => {
-  await page.goto("/how-we-work", { waitUntil: "networkidle" });
-  const about = page.locator('[data-route="/how-we-work"]');
+  await page.goto("/services", { waitUntil: "networkidle" });
+  const internal = page.locator('[data-route="/services"]');
   await expect(page.locator('[data-home-entry="header"]')).toHaveCSS("animation-name", "none");
-  await expect(about).toHaveAttribute("data-reveal-ready", "true");
-  expect(await about.locator("[data-reveal-state]").count()).toBeGreaterThan(0);
+  await expect(internal).toHaveAttribute("data-reveal-ready", "true");
+  expect(await internal.locator("[data-reveal-state]").count()).toBeGreaterThan(0);
   await page.locator('header[data-scrolled] a[href="/"]').click();
   await expect(page).toHaveURL(/\/$/);
   const home = page.locator('[data-route="/"]');
@@ -151,7 +151,7 @@ test("internal pages keep their reveals and home never runs the old shared trans
   await expect(home.locator("[data-reveal-state]")).toHaveCount(0);
   expect(await home.evaluate(node => node.getAnimations().length)).toBe(0);
   await page.goBack();
-  await expect(about).toHaveAttribute("data-reveal-ready", "true");
+  await expect(internal).toHaveAttribute("data-reveal-ready", "true");
   await page.goForward();
   await expect(home).not.toHaveAttribute("data-reveal-ready");
   await expect(page.getByRole("dialog", { name: "BlueMind introduction" })).toHaveCount(0);

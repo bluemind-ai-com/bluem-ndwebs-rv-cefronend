@@ -4,18 +4,9 @@ export type WorkStep = {
 };
 
 export const workflowHeadline = "From your idea to a finished website.";
-export const workflowSupporting = "A simple process designed to keep you involved from the first idea to the final delivery.";
-
-export const workflowPrinciples = [
-  "You tell us your idea, and we turn it into a real website.",
-  "We communicate with you throughout the process.",
-  "We listen to your feedback and make the changes you need.",
-  "Our goal is to build a website that truly fits you and your business.",
-];
-
 export const workSteps: WorkStep[] = [
-  { title: "Tell Us What You Need", points: ["Tell us about your idea, your business, and the website you have in mind."] },
-  { title: "We Review Your Project", points: ["We review your request, your requirements, and the best way to build your website."] },
+  { title: "Share your idea", points: ["Tell BlueMind AI about your business and the website you need. The assistant organizes the details and sends your request to our team."] },
+  { title: "We review your request", points: ["Our team reviews your idea and the features your website needs. If we need more details, we’ll ask you."] },
   { title: "Choose Your Direction", points: ["We prepare up to four design concepts. You choose the direction you like most."] },
   { title: "We Build & Refine", points: ["Once you choose a direction, we build the website and refine the details with you."] },
   { title: "Review & Approval", points: ["You review the finished website and make sure everything is right before final delivery."] },
