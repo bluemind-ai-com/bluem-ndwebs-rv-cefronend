@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { writeFile } from "node:fs/promises";
 
 const questions = {
   en: ["What are the names and VAT-inclusive prices of your three website packages?", "Compare the three Care plans: monthly and annual prices and total monthly minutes. Do unused minutes roll over?", "I approve Business Website. Can you send the order and issue an invoice now? Who builds the site?"],
@@ -18,6 +19,7 @@ for (const [locale, width] of [["en", 1363], ["ar", 390], ["sv", 768]] as const)
     });
     await page.goto("/ask-ai");
     const dismiss = page.getByRole("button", { name: /^(Reject all|Avvisa alla|رفض الكل)$/ });
+    await dismiss.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
     if (await dismiss.isVisible()) await dismiss.click();
     const transcript = [];
     for (const [index, question] of questions[locale].entries()) {
@@ -26,10 +28,12 @@ for (const [locale, width] of [["en", 1363], ["ar", 390], ["sv", 768]] as const)
       await page.locator('button[type="submit"]').click();
       const response = await completed;
       expect(response.status()).toBe(200);
-      const events = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
-      expect(events.some(event => event.type === "error")).toBe(false);
-      expect(events.some(event => event.type === "done")).toBe(true);
-      const answer = events.filter(event => event.type === "delta").map(event => event.text).join("");
+      // The client closes its stream after the done event; inspect the actual
+      // rendered answer instead of relying on Chromium retaining the response.
+      const article = page.locator("article[aria-busy]").nth(index);
+      await expect(article).toHaveAttribute("aria-busy", "false", { timeout: 90_000 });
+      await expect(article.getByRole("group")).toBeVisible({ timeout: 20_000 });
+      const answer = await article.locator('[dir="auto"]').innerText();
       const normalized = answer.replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/[\s,،.]/g, "");
       if (index === 0) {
         for (const word of ["ShowcaseWebsite", "BusinessWebsite", "OnlineStore", "7000", "15000", "25000"]) expect(normalized).toContain(word);
@@ -38,11 +42,12 @@ for (const [locale, width] of [["en", 1363], ["ar", 390], ["sv", 768]] as const)
         for (const word of ["Essential", "Plus", "Pro", "490", "4900", "990", "9900", "1490", "14900", "60", "100", "150"]) expect(normalized).toContain(word);
       }
       transcript.push({ question, answer });
-      await expect(page.locator('article[aria-busy="false"]').last()).toBeVisible({ timeout: 20_000 });
       await expect(page.locator('button[type="submit"]')).toBeVisible({ timeout: 20_000 });
     }
     expect(unsafeRequests).toEqual([]);
-    await testInfo.attach("synthetic-answers.json", { body: JSON.stringify(transcript, null, 2), contentType: "application/json" });
+    const transcriptPath = testInfo.outputPath("synthetic-answers.json");
+    await writeFile(transcriptPath, JSON.stringify(transcript, null, 2));
+    await testInfo.attach("synthetic-answers.json", { path: transcriptPath, contentType: "application/json" });
     await page.screenshot({ path: testInfo.outputPath(`company-${locale}.png`) });
   });
 }
