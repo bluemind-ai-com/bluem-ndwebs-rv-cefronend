@@ -17,7 +17,7 @@ export default function Hero() {
           </h1>
           <p className={styles.description}>Online stores, restaurant websites, portfolios, and custom sites built around your needs.</p>
           <div className={`${shared.actions} ${styles.actions}`}>
-            <ComingSoonLink href="/quote" kind="pricing" className={`${styles.ctaButton} ${styles.primaryCta}`}><TextActionLabel light underline={false}>Get Started</TextActionLabel></ComingSoonLink>
+            <ComingSoonLink href="/quote" kind="pricing" className={`${styles.ctaButton} ${styles.primaryCta}`}><TextActionLabel light underline={false}>Get a price</TextActionLabel></ComingSoonLink>
             <AiPageLink triggerClassName={styles.ctaButton} />
           </div>
         </div>
