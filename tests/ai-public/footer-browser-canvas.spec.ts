@@ -94,10 +94,10 @@ test('all footer routes share the canvas; client navigation restores the AI exce
 });
 
 test('moving the background layer preserves footer dimensions, spacing and gradient', async ({ page }) => {
+  await page.goto('/about');
+  await page.waitForLoadState('networkidle');
   for (const width of [390, 768, 1363]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto('/about');
-    await page.waitForLoadState('networkidle');
     await checkBottom(page);
     const measure = () => page.locator('[data-site-footer]').evaluate(el => ({
       height: document.documentElement.scrollHeight,
