@@ -90,7 +90,7 @@ test("client navigation, Back and Forward restore each route's own canvas", asyn
   await checkCanvas(page, "/security", false);
   await page.locator('[data-site-footer] a[href="/about"]').first().click();
   await expect(page).toHaveURL(/\/about$/);
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(23, 74, 135)");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#174a87");
   await expect(page.locator(".blue-top-ambient, .ai-ambient")).toHaveCount(0);
 });

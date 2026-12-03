@@ -277,8 +277,10 @@ body .site-ambient-shell.ai-ambient::before {
 /* Paint the browser canvas from the active route, including before hydration.
  * Keep the white reading surface and the existing footer glow inside the shell. */
 body:has(.ai-ambient) { background-color: #336095; background-image: none; }
-body:has(.blue-top-ambient) { background-color: #174a87; }
-.site-ambient-shell.blue-top-ambient {
+/* Safari can use body's solid color beyond the document edge. Keep the
+ * gradient on the page surface, not on a white browser canvas. */
+body:has(.site-ambient-shell:not(.ai-ambient)) { background-color: #174a87; background-image: none; }
+.site-ambient-shell:not(.ai-ambient) {
   background-color: #ffffff;
   background-image: var(--site-bottom-ambient-gradient);
   background-position: bottom;
