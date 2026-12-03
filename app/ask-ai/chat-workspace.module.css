@@ -415,10 +415,25 @@
   .chat[data-public-chat="true"] { --chat-menu-width: 80vw; --chat-menu-progress: 0; background: #f7f8fa; isolation: isolate; overflow: clip; }
   .chat[data-public-chat="true"] .mobileDrawer { display: block; position: absolute; inset: 0 auto 0 0; z-index: 0; width: var(--chat-menu-width); height: 100%; visibility: hidden; overflow: hidden; }
   .chat[data-public-chat="true"]:not([data-mobile-menu="closed"]) .mobileDrawer { visibility: visible; }
-  .mobileDrawer .drawerInner { padding-inline: max(12px, env(safe-area-inset-left)) 12px; }
+  .chat[data-public-chat="true"] .mobileDrawer .drawerInner { box-sizing: border-box; padding: calc(env(safe-area-inset-top) + 8px) 16px max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #f7f8fa; border: 0; border-radius: 0; box-shadow: none; }
   .mobileDrawer .mobileDrawerTop { flex: 0 0 auto; justify-content: space-between; gap: 8px; margin-bottom: 12px; direction: ltr; }
   .mobileDrawerTop > span { color: #142d4e; font-size: 17px; font-weight: 650; }
-  .mobileDrawer .exploreItem { min-height: 44px; }
+  /* The global page-surface rule matches "Sections" in historySections. */
+  .chat[data-public-chat="true"] .mobileDrawer :is(.historySections, .exploreNav) { background: transparent !important; border: 0; border-radius: 0; box-shadow: none; }
+  .chat[data-public-chat="true"] .mobileDrawer .exploreNav { margin: 0; padding: 0; }
+  .chat[data-public-chat="true"] .mobileDrawer .exploreLabel { margin: 4px 10px 12px; font-size: 13px; font-weight: 600; color: #52657c; }
+  .chat[data-public-chat="true"] .mobileDrawer .exploreItem { width: 100%; min-height: 46px; margin: 0 0 3px; padding: 10px; gap: 12px; font-size: 15px; line-height: 1.5; }
+  .mobileDrawer .exploreItem svg { width: 20px; height: 20px; color: #526d8d; }
+  .mobileDrawer .exploreItem span { min-width: 0; overflow-wrap: anywhere; }
+  .chat[data-public-chat="true"] .mobileDrawer .newChat { width: fit-content; max-width: 100%; margin: 14px 0 4px; padding: 10px 14px; gap: 8px; min-height: 44px; border: 1px solid #dce3eb; border-radius: 12px !important; background: #ffffffb3; font-size: 14px; white-space: normal; }
+  .chat[data-public-chat="true"] :is(.mobileDrawerTop .iconControl, .topbar .mobileMenu) { border: 1px solid #c9d6e370; border-radius: 50% !important; background: #ffffffb3; box-shadow: none; transition: background-color 160ms ease; }
+  .chat[data-public-chat="true"] :is(.mobileDrawerTop .iconControl, .topbar .mobileMenu):is(:hover, :active) { background: #eaf1f8 !important; transform: none !important; }
+  .chat[data-public-chat="true"] .topbar .mobileMenu { box-sizing: border-box; width: 48px; height: 48px; flex-basis: 48px; border: 1px solid #ffffff99; border-radius: 999px !important; background: #ffffff66; box-shadow: 0 2px 6px #142d4e0a; color: #142d4e; }
+  .chat[data-public-chat="true"] .topbar .mobileMenu:active { background: #ffffff8c !important; }
+  .chat[data-public-chat="true"] .topbar .mobileMenu svg path:nth-child(1) { transform: translate(-3px, 3px) scaleX(1.25); }
+  .chat[data-public-chat="true"] .topbar .mobileMenu svg path:nth-child(2) { display: none; }
+  .chat[data-public-chat="true"] .topbar .mobileMenu svg path:nth-child(3) { transform: translate(-1.25px, -3px) scaleX(.8125); }
+  .chat[data-public-chat="true"] .topbar .mobileMenu svg path { vector-effect: non-scaling-stroke; }
   .chat[data-public-chat="true"] .chatPanel { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: clip; background: #fff; transform: translateX(calc(var(--chat-menu-width) * var(--chat-menu-progress))); border-radius: calc(32px * var(--chat-menu-progress)) 0 0 calc(32px * var(--chat-menu-progress)); transition: transform 320ms cubic-bezier(.22, .72, .22, 1), border-radius 320ms cubic-bezier(.22, .72, .22, 1); }
   .chat[data-public-chat="true"] .chatPanel > .main { height: 100%; width: 100%; }
   .chat[data-public-chat="true"][data-welcome="true"] .chatPanel { background: linear-gradient(180deg, rgba(23, 74, 135, .88) 0%, rgba(47, 143, 205, .64) 28%, rgba(121, 197, 255, .34) 60%, rgba(255, 255, 255, 0) 100%) 0 0 / 100% min(460px, 44vh) no-repeat, #fff; }
@@ -447,7 +462,7 @@
   .chat[data-public-chat="true"][data-welcome="true"] .suggestions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-  .chat[data-public-chat="true"] .topbar { justify-content: flex-start; gap: 10px; }
+  .chat[data-public-chat="true"] .topbar { justify-content: flex-start; gap: 10px; direction: ltr; }
   .chat[data-public-chat="true"] .mobileMenu { margin: 0; }
   .chat[data-public-chat="true"] .mobileBrand { display: block; color: #142d4e; font-size: 17px; font-weight: 650; }
   .chat[data-public-chat="true"][data-welcome="false"] .topbar { background: #f7fafc; border-bottom: 1px solid #e0e5eb; }
@@ -487,8 +502,8 @@
 /* Only the conversation viewport contracts for the phone keyboard. The topbar
    and composer remain separate grid rows, including on the welcome screen. */
 @media (max-width: 767px) {
-  .chat[data-public-chat="true"][data-welcome] .main { display: grid; grid-template-rows: 60px minmax(0, 1fr) auto; overflow: hidden; }
-  .chat[data-public-chat="true"] .topbar { padding-block: 8px; }
+  .chat[data-public-chat="true"][data-welcome] .main { display: grid; grid-template-rows: calc(60px + env(safe-area-inset-top)) minmax(0, 1fr) auto; overflow: hidden; }
+  .chat[data-public-chat="true"] .topbar { padding-block: calc(6px + env(safe-area-inset-top)) 6px; }
   .chat[data-public-chat="true"][data-welcome] .content { min-height: 0; margin: 0; padding: 0; overflow: hidden; }
   .chat[data-public-chat="true"][data-welcome="true"] .empty { position: absolute; inset: 0; justify-content: flex-start; padding: 32px 16px 20px; overflow-y: auto; overscroll-behavior: contain; }
   .chat[data-public-chat="true"] .mobileSuggestions { display: block; width: 100%; max-width: 440px; margin-top: 20px; }

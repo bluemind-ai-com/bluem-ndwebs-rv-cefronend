@@ -142,10 +142,10 @@ function serverConversation(value: unknown): Conversation | null {
   return { id, ...(backendId ? { backendId } : {}), title: typeof (value as { title?: unknown }).title === "string" ? (value as { title: string }).title : "Website idea", messages, ...(source ? { source } : {}) };
 }
 
-function History({ conversations, activeId, compact = false, onSelect, onNew, accountMode = false, showExplore = false, onNavigate, historyError, onRefresh }: {
+function History({ conversations, activeId, compact = false, onSelect, onNew, accountMode = false, showExplore = false, mobileNavigationOnly = false, onNavigate, historyError, onRefresh }: {
   conversations: Conversation[]; activeId: string | null; compact?: boolean;
   onSelect: (id: string) => void; onNew: () => void; accountMode?: boolean;
-  showExplore?: boolean; onNavigate?: () => void;
+  showExplore?: boolean; mobileNavigationOnly?: boolean; onNavigate?: () => void;
   historyError?: boolean; onRefresh?: () => void;
 }) {
   const { locale, translate } = useLocalization();
@@ -154,10 +154,11 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
   function startChat() {
     onNew();
   }
-  return <>
-    <button className={styles.newChat} type="button" onClick={startChat} title={copy.newChat} aria-label={copy.newChat}>
+  const newChatButton = <button className={styles.newChat} type="button" onClick={startChat} title={copy.newChat} aria-label={copy.newChat}>
       <SquarePen size={20} aria-hidden="true" /><span hidden={compact}>{copy.newChat}</span>
-    </button>
+    </button>;
+  return <>
+    {!mobileNavigationOnly && newChatButton}
     {accountMode && !compact && <nav className={styles.accountMenuNav} aria-label={copy.accountNavigation}>
       <Link href="/dashboard"><Home size={17} aria-hidden="true" /><span>{copy.home}</span></Link>
       <Link href="/blue-mind-ai" aria-current="page"><Sparkles size={17} aria-hidden="true" /><span>BlueMind AI</span></Link>
@@ -165,15 +166,15 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
       <Link href="/account"><Settings size={17} aria-hidden="true" /><span>{copy.account}</span></Link>
     </nav>}
     <div className={styles.historySections} data-public-history={showExplore || undefined}>
-    <nav className={styles.history} aria-label={copy.conversations}>
+    {!mobileNavigationOnly && <nav className={styles.history} aria-label={copy.conversations}>
       {!compact && <p className={styles.historyLabel}>{copy.conversations}</p>}
       {conversations.map(conversation => <button key={conversation.id} type="button" className={styles.historyItem}
         aria-current={activeId === conversation.id ? "page" : undefined} aria-label={conversation.title} title={conversation.title}
         onClick={() => onSelect(conversation.id)}>
         <MessageSquare size={18} aria-hidden="true" /><span hidden={compact} dir="auto">{conversation.title}</span>
       </button>)}
-    </nav>
-    {historyError && <div className={styles.historyStatus} role="status">{!compact && chatUiCopy[locale].historyError} <button type="button" title={chatUiCopy[locale].historyError} onClick={onRefresh}>{copy.retry}</button></div>}
+    </nav>}
+    {!mobileNavigationOnly && historyError && <div className={styles.historyStatus} role="status">{!compact && chatUiCopy[locale].historyError} <button type="button" title={chatUiCopy[locale].historyError} onClick={onRefresh}>{copy.retry}</button></div>}
     {showExplore && <nav className={styles.exploreNav} aria-label={copy.exploreTitle}>
       {!compact && <p className={styles.exploreLabel}>{copy.exploreTitle}</p>}
       {chatNavigation.map(([href, Icon]) => {
@@ -184,6 +185,7 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
         </Link>;
       })}
     </nav>}
+    {mobileNavigationOnly && newChatButton}
     </div>
   </>;
 }
@@ -1220,7 +1222,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
           <span dir="ltr">BlueMind AI</span>
           <button className={styles.iconControl} type="button" aria-label={copy.closeSidebar} title={copy.closeSidebar} onClick={closeDrawer}><X size={20} aria-hidden="true" /></button>
         </div>
-        <History {...historyProps} />
+        <History {...historyProps} mobileNavigationOnly />
       </div>
     </div>}
     {!TEST_SITE && !publicAskAi && <dialog id="ai-chat-history" ref={drawer} className={styles.drawer} aria-label={copy.chatSidebar} data-open={drawerOpen ? "true" : "false"} data-closing={drawerClosing ? "true" : "false"} onClose={() => { setDrawerOpen(false); setDrawerClosing(false); }} onCancel={event => {
@@ -1255,7 +1257,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         </> : accountFullScreen ? <>
           <button className={`${styles.iconControl} ${styles.accountMenuButton}`} type="button" aria-label={drawerOpen ? copy.closeSidebar : copy.menu} title={drawerOpen ? copy.closeSidebar : copy.menu} aria-expanded={drawerOpen} aria-controls="ai-chat-history" onClick={drawerOpen ? closeDrawer : openDrawer}><Menu size={21} aria-hidden="true" /></button>
         </> : publicAskAi ? <>
-          <button ref={mobileMenu.trigger} className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} aria-expanded={mobileMenu.expanded} aria-controls="ai-chat-history" onClick={openDrawer}><Menu size={22} aria-hidden="true" /></button>
+          <button ref={mobileMenu.trigger} className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} aria-expanded={mobileMenu.expanded} aria-controls="ai-chat-history" onClick={openDrawer}><Menu size={24} aria-hidden="true" /></button>
           <span className={styles.mobileBrand} dir="ltr">BlueMind AI</span>
         </> : <>
           <button className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} onClick={openDrawer}><Menu size={22} /></button>
