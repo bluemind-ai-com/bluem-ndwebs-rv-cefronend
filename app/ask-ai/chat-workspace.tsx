@@ -51,7 +51,11 @@ function joinVoiceSegments(base: string, segments: VoiceSegment[]) {
 const TEST_SITE = process.env.NEXT_PUBLIC_TEST_SITE === "true" || (typeof window !== "undefined" && (window.location.hostname.includes("-git-test-") || window.location.hostname.endsWith(".test.bluemindwebservice.com")));
 const TEST_STORAGE_KEY = "bluemind-test-ai-conversations";
 const SIDEBAR_STORAGE_KEY = "bluemind-ai-sidebar-collapsed";
-const navigationIcons = [Home, Sparkles, Info, ListChecks, BriefcaseBusiness, LayoutTemplate, CreditCard, Mail, Tags, ShieldCheck, BadgeHelp];
+const chatNavigation = [
+  ["/", Home], ["/quote", Tags], ["/care", CreditCard], ["/services", BriefcaseBusiness],
+  ["/templates", LayoutTemplate], ["/how-we-work", ListChecks], ["/about", Info],
+  ["/contact", Mail], ["/faq", BadgeHelp], ["/security", ShieldCheck],
+] as const;
 const THINKING_MIN_MS = 2000;
 const USER_MESSAGE_FLIGHT_MS = 420;
 type UserMessageFlight = {
@@ -143,7 +147,7 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
   showExplore?: boolean; onNavigate?: () => void;
   historyError?: boolean; onRefresh?: () => void;
 }) {
-  const { locale } = useLocalization();
+  const { locale, translate } = useLocalization();
   const copy = chatCopy[locale];
   const exploreLabels = publicNavigationLabels[locale];
   function startChat() {
@@ -159,23 +163,23 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
       <Link href="/notifications"><MessageCircle size={17} aria-hidden="true" /><span>{copy.messages}</span></Link>
       <Link href="/account"><Settings size={17} aria-hidden="true" /><span>{copy.account}</span></Link>
     </nav>}
-    <div className={styles.historySections}>
+    <div className={styles.historySections} data-public-history={showExplore || undefined}>
     <nav className={styles.history} aria-label={copy.conversations}>
       {!compact && <p className={styles.historyLabel}>{copy.conversations}</p>}
       {conversations.map(conversation => <button key={conversation.id} type="button" className={styles.historyItem}
         aria-current={activeId === conversation.id ? "page" : undefined} aria-label={conversation.title} title={conversation.title}
         onClick={() => onSelect(conversation.id)}>
-        <MessageSquare size={18} aria-hidden="true" /><span hidden={compact}>{conversation.title}</span>
+        <MessageSquare size={18} aria-hidden="true" /><span hidden={compact} dir="auto">{conversation.title}</span>
       </button>)}
     </nav>
     {historyError && <div className={styles.historyStatus} role="status">{!compact && chatUiCopy[locale].historyError} <button type="button" title={chatUiCopy[locale].historyError} onClick={onRefresh}>{copy.retry}</button></div>}
     {showExplore && <nav className={styles.exploreNav} aria-label={copy.exploreTitle}>
       {!compact && <p className={styles.exploreLabel}>{copy.exploreTitle}</p>}
-      {publicNavigationLinks.map(([href], index) => {
-        if (href === "/ask-ai") return null;
-        const Icon = navigationIcons[index];
-        return <Link key={href} className={styles.exploreItem} href={href} title={exploreLabels[index]} aria-label={exploreLabels[index]} onClick={onNavigate}>
-          <Icon size={18} aria-hidden="true" /><span hidden={compact}>{exploreLabels[index]}</span>
+      {chatNavigation.map(([href, Icon]) => {
+        const index = publicNavigationLinks.findIndex(([path]) => path === href);
+        const label = href === "/templates" ? translate("Website Concepts") : exploreLabels[index];
+        return <Link key={href} className={styles.exploreItem} href={href} title={label} aria-label={label} onClick={onNavigate}>
+          <Icon size={18} aria-hidden="true" /><span hidden={compact}>{label}</span>
         </Link>;
       })}
     </nav>}
@@ -828,6 +832,12 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     clearDrawerCloseTimer();
   }, []);
 
+  const keepWelcomeComposerVisible = useCallback(() => {
+    if (publicAskAi && root.current?.dataset.welcome === "true" && document.activeElement === input.current) {
+      composer.current?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    }
+  }, [publicAskAi]);
+
   useEffect(() => {
     if (embedded) return;
     const viewport = window.visualViewport;
@@ -838,6 +848,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       const top = account ? Math.max(0, root.current.getBoundingClientRect().top) : 0;
       root.current.style.setProperty("--chat-height", `${Math.max(320, viewport.height - top)}px`);
       if (!account) root.current.style.setProperty("--chat-top", `${viewport.offsetTop}px`);
+      keepWelcomeComposerVisible();
     };
     resize();
     viewport.addEventListener("resize", resize);
@@ -846,13 +857,14 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       viewport.removeEventListener("resize", resize);
       viewport.removeEventListener("scroll", resize);
     };
-  }, [embedded]);
+  }, [embedded, account, keepWelcomeComposerVisible]);
 
   useLayoutEffect(() => {
     if (!input.current) return;
     input.current.style.height = "0px";
     input.current.style.height = `${Math.min(input.current.scrollHeight, 180)}px`;
-  }, [draft]);
+    keepWelcomeComposerVisible();
+  }, [draft, keepWelcomeComposerVisible]);
 
   useEffect(() => {
     const media = matchMedia("(min-width: 768px)");
@@ -1172,7 +1184,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     "--user-message-flight-dy": `${userMessageFlight.fromY - userMessageFlight.targetY - userMessageFlight.height / 2}px`,
   } as CSSProperties : undefined;
 
-  return <div ref={root} className={`${styles.chat} ${embedded ? styles.embedded : ""} ${account ? styles.account : ""} ${accountFullScreen ? styles.accountFullScreen : ""}`} data-embedded={embedded || undefined} data-account={account || undefined} data-account-fullscreen={accountFullScreen || undefined} data-ambient-page={ambientPage || undefined} data-collapsed={collapsed} data-ui-ready={uiReady} data-welcome={!hideWelcome} data-test-site={TEST_SITE || undefined} data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
+  return <div ref={root} className={`${styles.chat} ${embedded ? styles.embedded : ""} ${account ? styles.account : ""} ${accountFullScreen ? styles.accountFullScreen : ""}`} data-embedded={embedded || undefined} data-account={account || undefined} data-account-fullscreen={accountFullScreen || undefined} data-ambient-page={ambientPage || undefined} data-public-chat={publicAskAi || undefined} data-collapsed={collapsed} data-ui-ready={uiReady} data-welcome={!hideWelcome} data-test-site={TEST_SITE || undefined} data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
     {!TEST_SITE && <aside id="ai-chat-sidebar" className={styles.sidebar} aria-label={copy.chatSidebar}>
       <div className={styles.sidebarTop}>
         <span className={styles.sidebarTitle}>BlueMind AI</span>
@@ -1215,7 +1227,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         </> : accountFullScreen ? <>
           <button className={`${styles.iconControl} ${styles.accountMenuButton}`} type="button" aria-label={drawerOpen ? copy.closeSidebar : copy.menu} title={drawerOpen ? copy.closeSidebar : copy.menu} aria-expanded={drawerOpen} aria-controls="ai-chat-history" onClick={drawerOpen ? closeDrawer : openDrawer}><Menu size={21} aria-hidden="true" /></button>
         </> : publicAskAi ? <>
-          <button className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} onClick={openDrawer}><Menu size={22} /></button>
+          <button className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} aria-expanded={drawerOpen} aria-controls="ai-chat-history" onClick={openDrawer}><Menu size={22} aria-hidden="true" /></button>
+          {hideWelcome && <span className={styles.mobileBrand} dir="ltr">BlueMind AI</span>}
         </> : <>
           <button className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} onClick={openDrawer}><Menu size={22} /></button>
           <Link href="/" className={styles.iconControl} aria-label={copy.close} title={copy.close} onNavigate={event => {
@@ -1284,6 +1297,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
               <span>{voiceBase.current}</span>{voiceSegments.map(segment => <span key={segment.id} className={segment.partial ? styles.voiceSegmentPartial : styles.voiceSegmentFinal}>{segment.text}</span>)}
             </div>}
             <textarea ref={input} className={styles.input} rows={1} dir="auto" aria-label={copy.message} placeholder={copy.placeholder} value={draft}
+            onFocus={keepWelcomeComposerVisible}
             maxLength={AI_LIMITS.messageChars}
             onChange={event => { if (voiceStatus !== "idle") { voiceBase.current = event.target.value; voiceSegmentsRef.current = []; setVoiceSegments([]); voiceLastDraft.current = event.target.value; } setVoiceError(""); setComposerError(""); setDraft(event.target.value); }} onKeyDown={event => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
