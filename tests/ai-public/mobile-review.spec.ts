@@ -133,3 +133,31 @@ for (const readingEarlier of [false, true]) test(`reply completed behind menu re
     }
   } finally { await context.close(); }
 });
+
+test("Arabic replies led by English package names keep RTL lists and intact numeric ranges", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const id = "aaaaaaaaaaaaaaaaaaaaaaaa";
+  const arabicBody = Array(8).fill(chatCopy.ar.heading).join(" ");
+  const answer = `- **Business Website**: ${arabicBody}\n\n5\u201310 / 15-30 / 20\u201440\n\n[Prices](/quote)`;
+  await page.route("**/api/ai/conversations/*", route => route.fulfill({ json: { conversation: { id, title: "Mixed-language review", messages: [
+    { role: "user", content: `BlueMind AI ${arabicBody}` },
+    { role: "assistant", content: answer },
+    { role: "assistant", content: `Business Website offers booking features and payment options. Arabic label: ${chatCopy.ar.sendMessage}` },
+    { role: "assistant", content: `Business Website erbjuder en webbplats med bokningar och betalning. Arabisk etikett: ${chatCopy.ar.sendMessage}` },
+  ] } } }));
+  await setup(page);
+  await page.goto(`/ask-ai?conversation=${id}`);
+  const replies = page.getByRole("article", { name: chatCopy.en.aiResponse, exact: true });
+  await expect(replies).toHaveCount(3);
+  await expect(replies.nth(0)).toHaveAttribute("dir", "rtl");
+  await expect(replies.nth(0).locator("li")).toHaveCSS("direction", "rtl");
+  await expect(replies.nth(1)).toHaveAttribute("dir", "ltr");
+  await expect(replies.nth(2)).toHaveAttribute("dir", "ltr");
+  await expect(page.locator('[class*="messageText"]')).toHaveCSS("direction", "rtl");
+  for (const range of ["5\u201310", "15-30", "20\u201440"]) {
+    const isolated = replies.first().locator("bdi").filter({ hasText: new RegExp(`^${range}$`) });
+    await expect(isolated).toHaveCount(1);
+    await expect(isolated).toHaveCSS("direction", "ltr");
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

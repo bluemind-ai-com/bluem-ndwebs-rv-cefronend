@@ -10,13 +10,15 @@ import { chatUiCopy } from "./chat-ui-copy";
 import styles from "./chat-workspace.module.css";
 
 export function messageDirection(text: string) {
-  const firstLetter = text.match(/\p{Letter}/u)?.[0];
-  return firstLetter && /\p{Script=Arabic}|\p{Script=Hebrew}/u.test(firstLetter) ? "rtl" : "ltr";
+  const letters = text.match(/\p{Letter}/gu) || [];
+  const isRtl = (letter: string) => /\p{Script=Arabic}|\p{Script=Hebrew}/u.test(letter);
+  // An English package name can lead an otherwise Arabic response.
+  return isRtl(letters[0] || "") || letters.filter(isRtl).length > letters.length / 2 ? "rtl" : "ltr";
 }
 
 // Isolate Latin names and prices without changing the text copied or sent to AI.
 export function mixedText(children: ReactNode): ReactNode {
-  return Children.map(children, child => typeof child !== "string" ? child : child.split(/([A-Za-z0-9]+(?:[.,][0-9]+)*(?:[ \u00a0]+[A-Za-z0-9]+(?:[.,][0-9]+)*)*)/g)
+  return Children.map(children, child => typeof child !== "string" ? child : child.split(/([A-Za-z0-9]+(?:[.,][0-9]+|[-\u2013\u2014][0-9]+)*(?:[ \u00a0]+[A-Za-z0-9]+(?:[.,][0-9]+|[-\u2013\u2014][0-9]+)*)*)/g)
     .map((part, index) => index % 2 ? <bdi dir="ltr" key={index}>{part}</bdi> : part));
 }
 
@@ -71,6 +73,10 @@ export function ChatMarkdown({ children }: { children: string }) {
     h1: ({ children }) => <h1>{responseText(children)}</h1>,
     h2: ({ children }) => <h2>{responseText(children)}</h2>,
     h3: ({ children }) => <h3>{responseText(children)}</h3>,
+    h4: ({ children }) => <h4>{responseText(children)}</h4>,
+    h5: ({ children }) => <h5>{responseText(children)}</h5>,
+    h6: ({ children }) => <h6>{responseText(children)}</h6>,
+    del: ({ children }) => <del>{responseText(children)}</del>,
     th: ({ children, style }) => <th style={style}>{responseText(children)}</th>,
     td: ({ children, style }) => <td style={style}>{responseText(children)}</td>,
   }), [locale, ui]);
