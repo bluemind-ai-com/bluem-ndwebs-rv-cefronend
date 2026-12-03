@@ -7,6 +7,7 @@ import styles from "./chat-workspace.module.css";
 import cardStyles from "./message-card.module.css";
 import { chatCopy } from "./chat-copy";
 import { useLocalization } from "../../components/localization-provider";
+import { chatUiCopy } from "./chat-ui-copy";
 
 export type Feedback = "like" | "dislike" | undefined;
 
@@ -16,6 +17,7 @@ export function MessageActions({ text, feedback, generating, onFeedback, onRegen
 }) {
   const { locale } = useLocalization();
   const copy = chatCopy[locale];
+  const ui = chatUiCopy[locale];
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,17 +44,19 @@ export function MessageActions({ text, feedback, generating, onFeedback, onRegen
     try {
       if (share && typeof navigator.share === "function") {
         try {
-          await navigator.share({ title: "BlueMind AI response", text });
+          await navigator.share({ title: copy.aiResponse, text });
+          announce(ui.shared);
           return;
         } catch (error) {
           // Closing the native share sheet is not a request to copy the response.
-          if (error instanceof Error && error.name === "AbortError") return;
+          announce(error instanceof Error && error.name === "AbortError" ? ui.shareCancelled : ui.shareError);
+          return;
         }
       }
       await navigator.clipboard.writeText(text);
-          announce(share ? (locale === "ar" ? "تم نسخ الرد للمشاركة." : locale === "sv" ? "Svaret kopierades för delning." : "Response copied for sharing.") : copy.copied, true);
+      announce(share ? ui.shareCopied : copy.copied, true);
     } catch {
-      announce(locale === "ar" ? "تعذر النسخ. حدّد الرد وانسخه." : locale === "sv" ? "Kunde inte kopiera. Markera och kopiera svaret." : "Could not copy. Please select and copy the response.");
+      announce(share ? ui.shareError : ui.copyError);
     } finally {
       locked.current = false;
       if (mounted.current) setBusy(false);
@@ -67,7 +71,7 @@ export function MessageActions({ text, feedback, generating, onFeedback, onRegen
         onClick={() => onFeedback(feedback === "dislike" ? undefined : "dislike")}><ThumbsDown size={17} aria-hidden="true" /></button>
       <button type="button" aria-label={copy.copy} data-tooltip={copied ? copy.copied : copy.copy} disabled={busy}
         onClick={() => void copyOrShare(false)}>{copied ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}</button>
-      <button type="button" aria-label={copy.share} data-tooltip={copy.share} disabled={busy}
+      <button type="button" aria-label={copy.share} title={ui.shareText} data-tooltip={ui.shareText} disabled={busy}
         onClick={() => void copyOrShare(true)}><Share2 size={17} aria-hidden="true" /></button>
       <button type="button" aria-label={copy.regenerate} data-tooltip={generating ? copy.wait : copy.regenerate}
         disabled={generating} onClick={onRegenerate}><RefreshCw size={17} aria-hidden="true" /></button>

@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import Markdown from "react-markdown";
+import { ChatMarkdown, messageDirection } from "./chat-markdown";
 import { Check, Copy, Pencil, Share2 } from "lucide-react";
 import { messageCardText, type MessageCardContent } from "../lib/ai/message-card";
 import styles from "./message-card.module.css";
 import { chatCopy } from "./chat-copy";
 import { useLocalization } from "../../components/localization-provider";
+import { chatUiCopy } from "./chat-ui-copy";
 
 const MessageEditor = dynamic(() => import("./message-card-editor"), { ssr: false });
 
@@ -24,6 +25,7 @@ export function MessageCard({ value, onSave, maxBodyLength = 11000 }: {
 }) {
   const { locale } = useLocalization();
   const copy = chatCopy[locale];
+  const ui = chatUiCopy[locale];
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -38,12 +40,12 @@ export function MessageCard({ value, onSave, maxBodyLength = 11000 }: {
     return () => { alive.current = false; if (timer.current) clearTimeout(timer.current); };
   }, []);
 
-  function announce(error: boolean) {
+  function announce(error: boolean, text?: string) {
     if (!alive.current) return;
     if (timer.current) clearTimeout(timer.current);
     const labels = copyLabels();
-    setCopied(!error);
-    setNotice({ text: error ? labels.error : labels.success, error });
+    setCopied(!error && (!text || text === ui.shareCopied));
+    setNotice({ text: text || (error ? labels.error : labels.success), error });
     timer.current = setTimeout(() => { setNotice(null); setCopied(false); }, 2000);
   }
 
@@ -54,11 +56,11 @@ export function MessageCard({ value, onSave, maxBodyLength = 11000 }: {
     try {
       const text = messageCardText(value);
       if (share && typeof navigator.share === "function") {
-        try { await navigator.share({ title: value.title, text }); return; }
-        catch (error) { if (error instanceof Error && error.name === "AbortError") return; }
+        try { await navigator.share({ title: value.title, text }); announce(false, ui.shared); return; }
+        catch (error) { announce(!(error instanceof Error && error.name === "AbortError"), error instanceof Error && error.name === "AbortError" ? ui.shareCancelled : ui.shareError); return; }
       }
       await navigator.clipboard.writeText(text);
-      announce(false);
+      announce(false, share ? ui.shareCopied : undefined);
     } catch { announce(true); }
     finally { locked.current = false; if (alive.current) setBusy(false); }
   }
@@ -77,17 +79,14 @@ export function MessageCard({ value, onSave, maxBodyLength = 11000 }: {
             onClick={() => setEditing(true)}><Pencil size={18} aria-hidden="true" /></button>
           <button type="button" aria-label={copy.copyMessage} title={copied ? copy.copied : copy.copy} disabled={busy}
             onClick={() => void copyOrShare(false)}>{copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}</button>
-          <button type="button" aria-label={copy.shareMessage} title={copy.share} disabled={busy}
+          <button type="button" aria-label={copy.shareMessage} title={ui.shareText} disabled={busy}
             onClick={() => void copyOrShare(true)}><Share2 size={18} aria-hidden="true" /></button>
         </div>
       </header>
       <div className={styles.content}>
         <h2 className={styles.title} dir="auto">{value.title}</h2>
-        <div className={styles.body} dir="auto">
-          <Markdown components={{
-            a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
-            img: ({ alt }) => <span>{alt}</span>,
-          }}>{value.body}</Markdown>
+        <div className={styles.body} dir={messageDirection(value.body)}>
+          <ChatMarkdown>{value.body}</ChatMarkdown>
         </div>
       </div>
     </section>

@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("bluemind-cookie-consent", JSON.stringify({ necessary: true, analytics: false, marketing: false })));
+  await page.route("**/api/ai/conversations", route => route.fulfill({ json: { conversations: [] } }));
+});
+
 async function installVoiceHarness(page: Page) {
   await page.addInitScript(() => {
     class FakeTrack {

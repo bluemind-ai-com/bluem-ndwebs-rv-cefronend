@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 import { readFileSync } from "node:fs";
+import { chatCopy } from "../../app/ask-ai/chat-copy";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("bluemind-cookie-consent", JSON.stringify({ necessary: true, analytics: false, marketing: false })));
+  await page.route("**/api/ai/conversations", route => route.fulfill({ json: { conversations: [] } }));
+});
 
 const fixture = (name: string) => path.join(__dirname, "fixtures", name);
 const reply = '{"type":"delta","text":"Attachment browser fixture response"}\n{"type":"done"}\n';
@@ -13,7 +19,7 @@ async function mockChat(page: Page) {
   return requests;
 }
 async function uploadImages(page: Page, names: string[]) {
-  await page.getByLabel("Upload images", { exact: true }).setInputFiles(names.map(fixture));
+  await page.getByLabel(chatCopy.en.addImage, { exact: true }).setInputFiles(names.map(fixture));
   await expect(page.getByLabel("Selected attachments")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send message", exact: true })).toBeEnabled();
 }
@@ -30,7 +36,7 @@ for (const width of [320, 375, 768, 1440]) test(`attachments, viewer and follow-
   await page.goto("/ask-ai");
   await page.getByRole("button", { name: "Add attachment", exact: true }).click();
   const picker = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Add image", exact: true }).click();
+  await page.getByRole("menuitem", { name: chatCopy.en.addImage, exact: true }).click();
   await (await picker).setFiles([fixture("sample.png"), fixture("sample.jpg"), fixture("sample.webp")]);
   await expect(page.getByLabel("Selected attachments").getByRole("img")).toHaveCount(3);
   await page.getByRole("button", { name: "Remove sample.webp", exact: true }).click();
@@ -78,10 +84,10 @@ for (const width of [320, 375, 768, 1440]) test(`attachments, viewer and follow-
   expect(errors).toEqual([]);
 });
 
-test("all document types, attachment-only send and native camera input", async ({ page }) => {
+test("all document types and attachment-only send", async ({ page }) => {
   const requests = await mockChat(page); await page.goto("/ask-ai");
-  await expect(page.getByLabel("Take a photo", { exact: true })).toHaveAttribute("capture", "environment");
-  await page.getByLabel("Upload documents", { exact: true }).setInputFiles(["brief.pdf", "brief.docx", "notes.txt", "budget.xlsx"].map(fixture));
+  await expect(page.getByLabel(chatCopy.en.addImage, { exact: true })).toHaveAttribute("accept", /\.png/);
+  await page.getByLabel(chatCopy.en.addFile, { exact: true }).setInputFiles(["brief.pdf", "brief.docx", "notes.txt", "budget.xlsx"].map(fixture));
   await expect(page.getByLabel("Selected attachments").locator("strong")).toHaveCount(4);
   await page.getByRole("button", { name: "Send message", exact: true }).click(); await done(page);
   expect(requests[0].messages[0].content).toBe("");
@@ -91,12 +97,12 @@ test("all document types, attachment-only send and native camera input", async (
 
 test("reject unsupported, oversized, corrupt and excess files without requests", async ({ page }) => {
   const requests = await mockChat(page); await page.goto("/ask-ai");
-  const picker = page.getByLabel("Upload documents", { exact: true });
+  const picker = page.getByLabel(chatCopy.en.addFile, { exact: true });
   await picker.setInputFiles({ name: "script.exe", mimeType: "application/octet-stream", buffer: Buffer.from("no") });
   await expect(page.getByRole("alert").filter({ hasText: "Choose JPEG" })).toBeVisible();
   await picker.setInputFiles({ name: "large.txt", mimeType: "text/plain", buffer: Buffer.alloc(2 * 1024 * 1024 + 1, 65) });
   await expect(page.getByRole("alert").filter({ hasText: "2 MB" })).toBeVisible();
-  await page.getByLabel("Upload images", { exact: true }).setInputFiles({ name: "bad.png", mimeType: "image/png", buffer: Buffer.from("not an image") });
+  await page.getByLabel(chatCopy.en.addImage, { exact: true }).setInputFiles({ name: "bad.png", mimeType: "image/png", buffer: Buffer.from("not an image") });
   await expect(page.getByRole("alert").filter({ hasText: "cannot be opened" })).toBeVisible();
   await picker.setInputFiles(Array.from({ length: 5 }, (_, i) => ({ name: `${i}.txt`, mimeType: "text/plain", buffer: Buffer.from("test") })));
   await expect(page.getByRole("alert").filter({ hasText: "up to 4" })).toBeVisible();

@@ -1,4 +1,4 @@
-.chat { position: fixed; inset: var(--chat-top, 0px) 0 auto; display: grid; grid-template-columns: 248px minmax(0, 1fr); height: var(--chat-height, 100dvh); overflow: hidden; background: #fff; color: #111; font-family: "Inter Variable", "Inter", "Segoe UI", Arial, sans-serif; }
+.chat { --chat-font: "Inter Variable", "Noto Naskh Arabic", "Segoe UI", Arial, sans-serif; position: fixed; inset: var(--chat-top, 0px) 0 auto; display: grid; grid-template-columns: 248px minmax(0, 1fr); height: var(--chat-height, 100dvh); overflow: hidden; background: #fff; color: #142d4e; font-family: var(--chat-font); }
 .chat[data-ambient-page="true"] { background: transparent; }
 .embedded.chat { position: relative; inset: auto; width: 100%; height: 100%; min-height: 0; max-height: none; border-radius: inherit; }
 .account.chat { position: relative; inset: auto; width: 100%; height: var(--chat-height, 100%); min-height: 0; max-height: none; border: 1px solid var(--bluemind-divider-subtle); border-radius: 18px; }
@@ -59,15 +59,16 @@
 .chat .iconControl, .drawer .iconControl { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: 0 0 44px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #142d4e; cursor: pointer; text-decoration: none; }
 .chat :is(button, a):focus-visible, .drawer button:focus-visible { outline: 2px solid #142d4e; outline-offset: 3px; }
 .chat .newChat, .drawer .newChat { display: flex; align-items: center; gap: 12px; min-height: 44px; flex: 0 0 auto; padding: 10px 12px; border: 1px solid #e0e5eb; border-radius: 6px; background: #fff; color: #142d4e; font: inherit; font-size: 14px; text-align: left; cursor: pointer; white-space: nowrap; }
-.history { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; margin-top: 22px; }
+.historySections { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; }
+.history { min-width: 0; margin-top: 18px; }
 .historyLabel { margin: 0 12px 10px; font-size: 12px; color: #68717d; }
 .chat .historyItem, .drawer .historyItem { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-bottom: 6px; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: #142d4e; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .historyItem svg, .newChat svg { flex-shrink: 0; }
 .historyItem span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat .historyItem[aria-current], .drawer .historyItem[aria-current] { background: #edf3fa; }
-.exploreNav { flex: 0 1 auto; max-height: 48%; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--bluemind-divider-subtle); overflow-y: auto; overscroll-behavior: contain; }
+.exploreNav { min-width: 0; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--bluemind-divider-subtle); }
 .exploreLabel { margin: 0 12px 8px; color: #68717d; font-size: 12px; }
-.exploreItem { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; margin-bottom: 3px; padding: 8px 12px; border-radius: 8px; color: #142d4e; font: inherit; font-size: 13px; text-align: start; text-decoration: none; }
+.exploreItem { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; margin-bottom: 3px; padding: 8px 12px; border-radius: 8px; color: #142d4e; font: inherit; font-size: 13px; text-align: start; text-decoration: none; }
 .exploreItem:hover, .exploreItem:focus-visible { background: #edf3fa; }
 .exploreItem svg { flex: 0 0 auto; color: #7b8a9b; }
 .chat[data-collapsed="true"] .exploreItem { justify-content: center; width: 44px; padding: 0; }
@@ -120,7 +121,7 @@
 .messageText { min-width: 0; max-width: 100%; }
 .message[data-attachments="true"] { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; padding: 0; background: transparent; color: #142d4e; }
 .message[data-attachments="true"] .messageText { max-width: 100%; padding: 14px 18px; border-radius: 8px; background: #142d4e; color: #fff; }
-.assistant { align-self: flex-start; width: 100%; max-width: 100%; padding: 20px 24px; background: transparent; border: 0; border-radius: 0; box-shadow: none; outline: none; }
+.assistant { align-self: flex-start; width: 100%; max-width: 100%; padding: 20px 24px; background: transparent; color: #142d4e; border: 0; border-radius: 0; box-shadow: none; outline: none; }
 .markdown { min-width: 0; font-size: 15px; line-height: 1.75; overflow-wrap: anywhere; }
 .chat .markdown p { white-space: normal; line-height: 1.75; margin: 0 0 14px; }
 .chat .markdown :is(h1, h2, h3, h4, h5, h6) { color: #142d4e; font-family: inherit; font-weight: 600; font-size: 18px; line-height: 1.4; letter-spacing: 0; margin: 24px 0 12px; }
@@ -168,7 +169,7 @@
 .inputOverlay { position: absolute; inset: 0; z-index: 0; overflow: hidden; padding: 11px 0; color: #111; font: inherit; font-size: 16px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
 .voiceSegmentPartial { color: #2d78bd; transition: color 160ms ease; }
 .voiceSegmentFinal { color: #111; transition: color 160ms ease; }
-.input::placeholder { color: #7c8692; opacity: 1; }
+.chat .input::placeholder { color: #58697c; opacity: 1; }
 .chat .primarySend, .chat .voiceControl { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 2px; border: 1px solid #dce3eb; border-radius: 50%; background: #fff; color: #142d4e; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease; }
 .chat .primarySend { border-radius: 50% !important; }
 .chat .primarySend { border-color: #142d4e; background: #142d4e; color: #fff; }
@@ -381,3 +382,51 @@
 }
 
 .accountFullScreen.chat[data-welcome="true"] .main { grid-template-rows: minmax(0, 1fr) auto; }
+
+/* Chat text owns its palette and typography, including Markdown descendants.
+   Global marketing-page paragraph/control rules must not recolor the bubbles. */
+.chat :is(.main, .sidebar, .drawer) :is(p, li, a, button, input, textarea, h1, h2, h3, h4, h5, h6, span, strong, em, small, bdi) { font-family: var(--chat-font) !important; }
+.chat .messageText, .chat .messageText :is(p, li, ol, ul, a, strong, em, span, bdi) { color: #fff !important; }
+.chat .messageText a { text-decoration: underline; }
+.chat .assistant :is(p, h1, h2, h3, h4, h5, h6, li, ol, ul, strong, em, blockquote, small, td, th) { color: #142d4e !important; }
+.chat :is(.messageText, .markdown) { text-align: start; user-select: text; }
+.chat .markdown a { color: #174a87; overflow-wrap: anywhere; cursor: pointer; }
+.chat .markdown a:hover { color: #0c345f; text-decoration-thickness: 2px; }
+.chat .markdown a:focus-visible { outline: 2px solid #477bad; outline-offset: 3px; border-radius: 2px; }
+.linkIcon { display: inline-block; margin-inline-start: 4px; vertical-align: baseline; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.tableScroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; margin-block: 16px; }
+.tableScroll:focus-visible { outline: 2px solid #477bad; outline-offset: -2px; }
+.tableScroll table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tableScroll :is(th, td) { min-width: 130px; padding: 10px 12px; border: 1px solid #d5dfea; text-align: start; vertical-align: top; }
+.tableScroll th { background: #edf3fa; font-weight: 650; }
+.chat .markdown hr { margin-block: 20px; border: 0; border-top: 1px solid #d5dfea; }
+.chat[data-ambient-page="true"][data-welcome="false"] { background: linear-gradient(180deg, #f1f7fc, #fff 45%); }
+.chat[data-ui-ready="false"] :is(.sidebar, .main) { visibility: hidden; }
+.chat .input, .inputOverlay { text-align: start; }
+.chat .inputShell .input { font-family: var(--chat-font) !important; }
+.chat .inputShell[data-voice-active="true"] .input { color: transparent; }
+.chat .voiceControl:disabled { opacity: .5; cursor: wait; }
+.chat .actionButtons button:is(:hover, :focus-visible)::after { opacity: 1; visibility: visible; }
+.conversationStatus { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100%; gap: 12px; padding: 24px; text-align: center; color: #425975; }
+.conversationStatus p { max-width: 45ch; margin: 0; }
+.chat .conversationStatus button, .chat .historyStatus button { background: transparent; border: 0; color: #174a87; text-decoration: underline; cursor: pointer; font: inherit; }
+.historyStatus { padding: 8px; font-size: 12px; line-height: 1.5; }
+.latestButton { position: absolute; inset-inline-end: 24px; bottom: 12px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: #fff; border: 1px solid #bdcfe0; border-radius: 50%; color: #142d4e; box-shadow: 0 3px 12px #142d4e14; cursor: pointer; }
+.attachmentHint { margin: 6px; color: #425975 !important; font-size: 12px; line-height: 1.5; }
+.chat[data-collapsed="true"] .sidebar { min-width: 0; padding-inline: 8px; }
+.chat[data-collapsed="true"] :is(.sidebarTop, .newChat, .historyItem, .exploreItem) { width: 44px; margin-inline: auto; }
+.chat[data-collapsed="true"] .sidebarToggle { position: static; }
+.chat[data-collapsed="true"] .sidebarTitle { display: none; }
+.chat[data-collapsed="true"] .toggleLogo { display: none; }
+.chat[data-collapsed="true"] .toggleGlyph { opacity: 1; }
+
+@media (max-width: 767px) {
+  .chat:not(.embedded) .composer { grid-template-columns: 44px minmax(0, 1fr) 44px 44px; grid-template-rows: auto 44px; }
+  .chat:not(.embedded) .inputShell { grid-column: 1 / -1; grid-row: 1; }
+  .chat:not(.embedded) .attachmentArea { grid-column: 1; grid-row: 2; }
+  .chat:not(.embedded) .voiceControl { grid-column: 3; grid-row: 2; }
+  .chat:not(.embedded) .primarySend { grid-column: 4; grid-row: 2; }
+  .chat:not(.embedded) :is(.voiceControl, .primarySend) { width: 44px; height: 44px; margin-bottom: 0; }
+  .chat .actionButtons button { width: 44px; height: 44px; flex-basis: 44px; }
+}

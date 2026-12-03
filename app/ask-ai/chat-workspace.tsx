@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, ArrowUp, File, Home, ImageIcon, Menu, MessageCircle, MessageSquare, Mic, MicOff, PanelLeftClose, PanelLeftOpen, Plus, Settings, Sparkles, Square, SquarePen, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BadgeHelp, BriefcaseBusiness, CreditCard, File, Home, ImageIcon, Info, LayoutTemplate, ListChecks, Mail, Menu, MessageCircle, MessageSquare, Mic, MicOff, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, Sparkles, Square, SquarePen, Tags, X } from "lucide-react";
 import { BlueMindLogo } from "../../components/blue-mind-logo";
 import { AI_LIMITS, boundedContext, type AiErrorCode } from "../lib/ai/contract";
 import { ChatRequestError, requestReply } from "../lib/ai/client";
@@ -18,6 +18,8 @@ import { useLocalization } from "../../components/localization-provider";
 import LanguageSelector from "../../components/language-selector";
 import SiteMenuOverlay from "../../components/site-menu-overlay";
 import { publicNavigationLabels, publicNavigationLinks } from "../../components/public-navigation";
+import { chatUiCopy } from "./chat-ui-copy";
+import { messageDirection, mixedText } from "./chat-markdown";
 
 type Message = { id: string; text: string; role: "user" | "assistant"; complete: boolean; stopped?: boolean; feedback?: Feedback; card?: MessageCardContent; attachments?: LocalAttachment[] };
 type GuidedSource = "what-we-build";
@@ -48,6 +50,8 @@ function joinVoiceSegments(base: string, segments: VoiceSegment[]) {
 }
 const TEST_SITE = process.env.NEXT_PUBLIC_TEST_SITE === "true" || (typeof window !== "undefined" && (window.location.hostname.includes("-git-test-") || window.location.hostname.endsWith(".test.bluemindwebservice.com")));
 const TEST_STORAGE_KEY = "bluemind-test-ai-conversations";
+const SIDEBAR_STORAGE_KEY = "bluemind-ai-sidebar-collapsed";
+const navigationIcons = [Home, Sparkles, Info, ListChecks, BriefcaseBusiness, LayoutTemplate, CreditCard, Mail, Tags, ShieldCheck, BadgeHelp];
 const THINKING_MIN_MS = 2000;
 const USER_MESSAGE_FLIGHT_MS = 420;
 type UserMessageFlight = {
@@ -133,10 +137,11 @@ function serverConversation(value: unknown): Conversation | null {
   return { id, ...(backendId ? { backendId } : {}), title: typeof (value as { title?: unknown }).title === "string" ? (value as { title: string }).title : "Website idea", messages, ...(source ? { source } : {}) };
 }
 
-function History({ conversations, activeId, compact = false, onSelect, onNew, accountMode = false, showExplore = false, onNavigate }: {
+function History({ conversations, activeId, compact = false, onSelect, onNew, accountMode = false, showExplore = false, onNavigate, historyError, onRefresh }: {
   conversations: Conversation[]; activeId: string | null; compact?: boolean;
   onSelect: (id: string) => void; onNew: () => void; accountMode?: boolean;
   showExplore?: boolean; onNavigate?: () => void;
+  historyError?: boolean; onRefresh?: () => void;
 }) {
   const { locale } = useLocalization();
   const copy = chatCopy[locale];
@@ -154,6 +159,7 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
       <Link href="/notifications"><MessageCircle size={17} aria-hidden="true" /><span>{copy.messages}</span></Link>
       <Link href="/account"><Settings size={17} aria-hidden="true" /><span>{copy.account}</span></Link>
     </nav>}
+    <div className={styles.historySections}>
     <nav className={styles.history} aria-label={copy.conversations}>
       {!compact && <p className={styles.historyLabel}>{copy.conversations}</p>}
       {conversations.map(conversation => <button key={conversation.id} type="button" className={styles.historyItem}
@@ -162,21 +168,25 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
         <MessageSquare size={18} aria-hidden="true" /><span hidden={compact}>{conversation.title}</span>
       </button>)}
     </nav>
+    {historyError && <div className={styles.historyStatus} role="status">{!compact && chatUiCopy[locale].historyError} <button type="button" title={chatUiCopy[locale].historyError} onClick={onRefresh}>{copy.retry}</button></div>}
     {showExplore && <nav className={styles.exploreNav} aria-label={copy.exploreTitle}>
       {!compact && <p className={styles.exploreLabel}>{copy.exploreTitle}</p>}
       {publicNavigationLinks.map(([href], index) => {
         if (href === "/ask-ai") return null;
+        const Icon = navigationIcons[index];
         return <Link key={href} className={styles.exploreItem} href={href} title={exploreLabels[index]} aria-label={exploreLabels[index]} onClick={onNavigate}>
-          <span hidden={compact}>{exploreLabels[index]}</span><ArrowRight size={16} aria-hidden="true" />
+          <Icon size={18} aria-hidden="true" /><span hidden={compact}>{exploreLabels[index]}</span>
         </Link>;
       })}
     </nav>}
+    </div>
   </>;
 }
 
 export default function ChatWorkspace({ available, embedded = false, account = false, accountFullScreen = false, ambientPage = false }: { available: boolean; embedded?: boolean; account?: boolean; accountFullScreen?: boolean; ambientPage?: boolean }) {
   const { locale } = useLocalization();
   const copy = chatCopy[locale];
+  const ui = chatUiCopy[locale];
   const publicAskAi = ambientPage && !account && !accountFullScreen;
   const landingCopy = publicAskAi ? askAiLandingCopy[locale] : copy;
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -185,6 +195,13 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const [draft, setDraft] = useState("");
   const [draftReady, setDraftReady] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [uiReady, setUiReady] = useState(false);
+  const [restoring, setRestoring] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
+  const loadController = useRef<AbortController | null>(null);
+  const historyController = useRef<AbortController | null>(null);
+  const navigationEpoch = useRef(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerClosing, setDrawerClosing] = useState(false);
   const [siteMenuOpen, setSiteMenuOpen] = useState(false);
@@ -225,7 +242,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const userMessageFlightFrame = useRef<number | null>(null);
   const userMessageFlightTimer = useRef<number | null>(null);
   const sourceFromQuery = useRef<GuidedSource | null>(null);
-  const { viewport: history, content: messageList, followBottom } = useChatScroll(activeId);
+  const { viewport: history, content: messageList, followBottom, showLatest } = useChatScroll(activeId);
   const drawer = useRef<HTMLDialogElement>(null);
   const drawerCloseTimer = useRef<number | null>(null);
   const attachmentArea = useRef<HTMLDivElement>(null);
@@ -233,6 +250,59 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const attachmentMenu = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const closeSiteMenu = useCallback(() => setSiteMenuOpen(false), []);
+
+  useLayoutEffect(() => {
+    try { setCollapsed(localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true"); } catch { /* Optional display preference. */ }
+    setUiReady(true);
+  }, []);
+
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try { localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next)); } catch { /* Optional display preference. */ }
+  }
+
+  const refreshHistory = useCallback(async () => {
+    if (TEST_SITE) return;
+    historyController.current?.abort();
+    const controller = new AbortController();
+    historyController.current = controller;
+    try {
+      const response = await fetch("/api/ai/conversations", { credentials: "same-origin", cache: "no-store", signal: controller.signal });
+      if (!response.ok) throw new Error("history");
+      const value = await response.json();
+      if (!Array.isArray(value.conversations)) throw new Error("history");
+      const loaded: Conversation[] = value.conversations.flatMap((item: { id?: unknown; title?: unknown; backendId?: unknown }) => {
+        if (!item || typeof item.id !== "string" || typeof item.title !== "string") return [];
+        return [{ id: item.id, backendId: typeof item.backendId === "string" ? item.backendId : item.id, title: item.title, messages: [] }];
+      });
+      if (controller.signal.aborted) return;
+      setConversations(current => {
+        const known = new Set(current.map(item => item.backendId || item.id));
+        return [...current, ...loaded.filter(item => !known.has(item.backendId || item.id))];
+      });
+      setHistoryError(false);
+    } catch { if (!controller.signal.aborted) setHistoryError(true); }
+  }, []);
+
+  const loadConversation = useCallback(async (id: string, backendId = id) => {
+    loadController.current?.abort();
+    const controller = new AbortController();
+    loadController.current = controller;
+    setActiveId(id); setRestoring(true); setLoadError(false);
+    try {
+      const response = await fetch(`/api/ai/conversations/${encodeURIComponent(backendId)}`, { credentials: "same-origin", cache: "no-store", signal: controller.signal });
+      if (!response.ok) throw new Error("conversation");
+      const loaded = serverConversation((await response.json()).conversation);
+      if (!loaded) throw new Error("conversation");
+      if (controller.signal.aborted) return;
+      setConversations(current => {
+        const next = { ...loaded, id, backendId: loaded.backendId || backendId };
+        return current.some(item => item.id === id) ? current.map(item => item.id === id ? next : item) : [next, ...current];
+      });
+    } catch { if (!controller.signal.aborted) setLoadError(true); }
+    finally { if (!controller.signal.aborted) setRestoring(false); }
+  }, []);
 
   function clearUserMessageFlight() {
     if (userMessageFlightFrame.current !== null) {
@@ -681,7 +751,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   function userMessageBody(message: Message) {
     return <>
       {message.attachments?.length ? <AttachmentList files={message.attachments} onOpen={setViewing} /> : null}
-      {message.text && <div className={styles.messageText}><p dir="auto">{message.text}</p></div>}
+      {message.text && <div className={styles.messageText} dir={messageDirection(message.text)}><p>{mixedText(message.text)}</p></div>}
     </>;
   }
 
@@ -697,15 +767,17 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const persistedId = params.get("conversation");
+    let active = true;
+    const epoch = navigationEpoch.current;
+    // Load the list even for a deep link. Sequence the initial requests so a new
+    // visitor identity cookie is established before requesting its conversation.
+    void refreshHistory().then(() => { if (active && persistedId && !TEST_SITE && navigationEpoch.current === epoch) void loadConversation(persistedId); });
     if (persistedId) {
-      let active = true;
-      fetch(`/api/ai/conversations/${encodeURIComponent(persistedId)}`, { credentials: "same-origin", cache: "no-store" }).then(async response => {
-        if (!response.ok) throw new Error("conversation");
-        const value = serverConversation((await response.json()).conversation);
-        if (active && value) { setConversations([value]); setActiveId(value.id); }
-      }).catch(() => { if (active) setConversations([]); });
-      return () => { active = false; };
+      setActiveId(persistedId);
+      if (TEST_SITE) setRestoring(false);
+      return () => { active = false; loadController.current?.abort(); historyController.current?.abort(); };
     }
+    setRestoring(false);
     if (params.get("continue") === "1") {
       try {
         const stored = sessionStorage.getItem("bluemind-ai-demo-transfer");
@@ -736,22 +808,6 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   }, []);
 
   useEffect(() => {
-    if (TEST_SITE) return;
-    if (new URLSearchParams(window.location.search).has("conversation")) return;
-    let active = true;
-    fetch("/api/ai/conversations", { credentials: "same-origin", cache: "no-store" }).then(async response => {
-      if (!response.ok) return;
-      const value = await response.json();
-      const loaded = Array.isArray(value.conversations) ? value.conversations.map((item: unknown) => {
-        const conversation = item as Conversation;
-        return { ...conversation, backendId: conversation.backendId || conversation.id, messages: [] };
-      }) : [];
-      if (active && loaded.length) setConversations(loaded);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
     if (!thinking || !contentArrived || !thinkingReply?.ready) return;
     setThinkingReply(current => current?.id === animatedId ? null : current);
   }, [thinking, contentArrived, animatedId, thinkingReply?.ready]);
@@ -763,6 +819,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     window.clearTimeout(running?.thinkingTimer);
     running?.controller.abort();
     fileRead.current?.abort();
+    loadController.current?.abort();
+    historyController.current?.abort();
     voiceEpoch.current += 1;
     clearVoiceTimer();
     stopVoiceResources(voiceConnection.current);
@@ -820,39 +878,27 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   }, [attachmentsOpen]);
 
   function chooseConversation(id: string | null) {
+    navigationEpoch.current += 1;
     cancelDictation();
     clearUserMessageFlight();
+    loadController.current?.abort();
+    setRestoring(false); setLoadError(false);
+    stopReply();
     const selected = conversations.find(conversation => conversation.id === id);
     if (id && selected && !selected.messages.length) {
       fileRead.current?.abort(); fileRead.current = null;
       setFiles([]); setFileError(""); setPreparing(null); setViewing(null);
       setAnimatedId(null); setThinkingReply(null); setDraft(""); setAttachmentsOpen(false); if (!accountFullScreen) closeDrawer();
-      void fetch(`/api/ai/conversations/${encodeURIComponent(id)}`, { credentials: "same-origin", cache: "no-store" }).then(async response => {
-        if (!response.ok) throw new Error("conversation");
-        const loaded = serverConversation((await response.json()).conversation);
-        if (!loaded) throw new Error("conversation");
-        setConversations(current => current.map(conversation => conversation.id === id ? loaded : conversation));
-        setActiveId(id);
-        syncConversationUrl(id);
-      }).catch(() => {});
+      syncConversationUrl(selected.backendId || id);
+      void loadConversation(id, selected.backendId || id);
       return;
     }
     fileRead.current?.abort(); fileRead.current = null;
     setFiles([]); setFileError(""); setPreparing(null); setViewing(null);
     setAnimatedId(null);
     setThinkingReply(null);
-    const running = request.current;
-    if (running) {
-      request.current = null;
-      window.clearTimeout(running.timeout);
-      window.clearTimeout(running.thinkingTimer);
-      running.controller.abort();
-      setPendingId(null);
-      setConversations(current => current.map(conversation => conversation.id === running.conversationId
-        ? freezeReply(conversation, running, true) : conversation));
-    }
     setActiveId(id);
-    syncConversationUrl(id);
+    syncConversationUrl(selected?.backendId || (TEST_SITE ? id : null));
     if (id === null) sourceFromQuery.current = null;
     setDraft("");
     setAttachmentsOpen(false);
@@ -982,6 +1028,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         setAnimatedId(null);
         setThinkingReply(null);
         setConversations(current => current.map(conversation => conversation.id === id ? restoreReply(conversation, running, code) : conversation));
+        if (!replaced) setDraft(current => current || conversationMessages.findLast(message => message.role === "user")?.text || "");
       }
     } finally {
       window.clearTimeout(running.timeout);
@@ -990,6 +1037,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   }
 
   async function send() {
+    if (restoring || loadError) return;
     const wasVoiceActive = voiceStatus !== "idle";
     if (wasVoiceActive) {
       if (voiceSendLock.current) return;
@@ -1010,6 +1058,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     // voice connection. The successful voice path has already finalized the
     // session, so do not reject the same send because of that stale snapshot.
     if (request.current || fileRead.current || (!wasVoiceActive && voiceStatus !== "idle")) return;
+    const failedUser = active?.error && !active.retryMessageId ? messages.findLast(message => message.role === "user") : undefined;
+    if (failedUser && failedUser.text.trim() === text && !files.length) { retry(); return; }
     const origin = files.length
       ? (draftAttachmentPreview.current?.querySelector("img")?.getBoundingClientRect() ?? composer.current?.getBoundingClientRect() ?? null)
       : (input.current || composer.current)?.getBoundingClientRect() ?? null;
@@ -1038,7 +1088,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       setConversations(current => [{ id, title: (text || files[0]?.name || "Attachments").replace(/\s+/g, " ").slice(0, 80), messages: [message], ...(source ? { source } : {}) }, ...current]);
       setActiveId(id);
     }
-    syncConversationUrl(id);
+    // A local UUID is not a server conversation URL. The response supplies it.
+    syncConversationUrl(active?.backendId || null);
     setDraft("");
     setComposerError("");
     setFiles([]); setFileError("");
@@ -1077,7 +1128,9 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     if (!active || request.current) return;
     if (active.retryMessageId) { regenerate(active.retryMessageId); return; }
     followBottom();
-    const completeMessages = active.messages.filter(message => message.complete || (message.stopped && message.text.trim()));
+    const lastUserIndex = active.messages.findLastIndex(message => message.role === "user");
+    const completeMessages = active.messages.slice(0, lastUserIndex + 1).filter(message => message.complete || (message.stopped && message.text.trim()));
+    if (draft.trim() === completeMessages.at(-1)?.text.trim()) setDraft("");
     setConversations(current => current.map(conversation => conversation.id === active.id ? { ...conversation, messages: completeMessages } : conversation));
     void reply(active.id, completeMessages, undefined, active.source);
   }
@@ -1104,7 +1157,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         && message.text.length + messageCardText(card).length + 2 <= AI_LIMITS.assistantChars ? { ...message, card } : message) } : conversation));
   }
 
-  const historyProps = { conversations, activeId, onSelect: chooseConversation, onNew: () => chooseConversation(null), showExplore: publicAskAi, onNavigate: publicAskAi ? closeDrawer : undefined };
+  const historyProps = { conversations, activeId, onSelect: chooseConversation, onNew: () => chooseConversation(null), showExplore: publicAskAi, onNavigate: publicAskAi ? closeDrawer : undefined, historyError, onRefresh: () => { void refreshHistory(); } };
+  const hideWelcome = hasMessages || restoring || loadError;
   const thinkingIndicator = <div key={`thinking-${animatedId}`} className={styles.assistant} role="status" aria-label={copy.thinking}>
     <div className={styles.thinkingIndicator} data-ready={contentArrived && thinkingReply?.ready} aria-hidden="true"><span className={styles.thinkingDot} /></div>
   </div>;
@@ -1118,11 +1172,11 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     "--user-message-flight-dy": `${userMessageFlight.fromY - userMessageFlight.targetY - userMessageFlight.height / 2}px`,
   } as CSSProperties : undefined;
 
-  return <div ref={root} className={`${styles.chat} ${embedded ? styles.embedded : ""} ${account ? styles.account : ""} ${accountFullScreen ? styles.accountFullScreen : ""}`} data-embedded={embedded || undefined} data-account={account || undefined} data-account-fullscreen={accountFullScreen || undefined} data-ambient-page={ambientPage || undefined} data-collapsed={collapsed} data-welcome={!hasMessages} data-test-site={TEST_SITE || undefined} data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
+  return <div ref={root} className={`${styles.chat} ${embedded ? styles.embedded : ""} ${account ? styles.account : ""} ${accountFullScreen ? styles.accountFullScreen : ""}`} data-embedded={embedded || undefined} data-account={account || undefined} data-account-fullscreen={accountFullScreen || undefined} data-ambient-page={ambientPage || undefined} data-collapsed={collapsed} data-ui-ready={uiReady} data-welcome={!hideWelcome} data-test-site={TEST_SITE || undefined} data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
     {!TEST_SITE && <aside id="ai-chat-sidebar" className={styles.sidebar} aria-label={copy.chatSidebar}>
       <div className={styles.sidebarTop}>
         <span className={styles.sidebarTitle}>BlueMind AI</span>
-        <button className={`${styles.iconControl} ${styles.sidebarToggle}`} type="button" onClick={() => setCollapsed(value => !value)}
+        <button className={`${styles.iconControl} ${styles.sidebarToggle}`} type="button" onClick={toggleSidebar}
         aria-label={collapsed ? copy.expandSidebar : copy.collapseSidebar} title={collapsed ? copy.expandSidebar : copy.collapseSidebar} aria-expanded={!collapsed} aria-controls="ai-chat-sidebar">
         {collapsed && <BlueMindLogo className={styles.toggleLogo} solid />}
         {collapsed ? <PanelLeftOpen className={styles.toggleGlyph} size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
@@ -1171,7 +1225,11 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       </div>
 
       <div className={styles.content}>
-        <div className={styles.empty} data-hidden={hasMessages} aria-hidden={hasMessages} inert={hasMessages}>
+        {restoring || loadError ? <div className={styles.conversationStatus} role={loadError ? "alert" : "status"} data-conversation-loading={restoring}>
+          <p>{loadError ? ui.loadError : ui.loading}</p>
+          {loadError && <button type="button" onClick={() => { if (activeId) void loadConversation(activeId, active?.backendId || activeId); }}>{copy.retry}</button>}
+        </div> : null}
+        <div className={styles.empty} data-hidden={hideWelcome} aria-hidden={hideWelcome} inert={hideWelcome}>
           {!publicAskAi && <BlueMindLogo className={styles.brandSymbol} solid priority />}
           <h1>BlueMind AI</h1>
           {TEST_SITE && !publicAskAi
@@ -1181,7 +1239,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
             : <p>{landingCopy.heading}</p>}
           {!TEST_SITE && !publicAskAi && <p className={styles.emptyIntro}>{copy.intro}</p>}
         </div>
-        <div ref={history} className={styles.messageScroll} data-active={hasMessages} tabIndex={hasMessages ? 0 : -1} aria-label={copy.message}>
+        <div ref={history} className={styles.messageScroll} data-active={hasMessages && !restoring && !loadError} tabIndex={hasMessages ? 0 : -1} aria-label={copy.message}>
           <div ref={messageList} className={styles.messages} role="log" aria-label={copy.conversation} aria-live="polite" aria-relevant="additions text">
             {visibleMessages.map(message => message.id === thinkingTarget ? thinkingIndicator : message.role === "assistant" ? <AssistantMessage key={message.id} id={message.id}
               text={message.text} card={message.card} complete={message.complete} stopped={message.stopped}
@@ -1193,6 +1251,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
             {active?.error && <div className={styles.replyError} role="alert"><p>{copy.errors[active.error]}</p><button type="button" onClick={retry} disabled={pending}>{copy.retry}</button></div>}
           </div>
         </div>
+        {hasMessages && showLatest && !restoring && <button className={styles.latestButton} type="button" aria-label={ui.latest} title={ui.latest} onClick={followBottom}><ArrowDown size={20} aria-hidden="true" /></button>}
       </div>
 
       {flightMessage && userMessageFlight && <div className={styles.userMessageFlightLayer} aria-hidden="true">
@@ -1202,7 +1261,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       </div>}
 
       <div className={styles.composerArea}>
-        <div className={styles.suggestionReveal} data-hidden={hasMessages} aria-hidden={hasMessages} inert={hasMessages}>
+        <div className={styles.suggestionReveal} data-hidden={hideWelcome} aria-hidden={hideWelcome} inert={hideWelcome}>
           <div className={styles.suggestionClip}><div className={styles.suggestions}>
             {landingCopy.suggestions.map(suggestion => <button className={styles.chip} key={suggestion} type="button" onClick={() => { setDraft(suggestion); input.current?.focus(); }}>{suggestion}</button>)}
           </div></div>
@@ -1217,13 +1276,14 @@ export default function ChatWorkspace({ available, embedded = false, account = f
             {attachmentsOpen && <div ref={attachmentMenu} className={styles.attachmentMenu} id={menuId} role="menu" aria-label={copy.addAttachment}>
               <button role="menuitem" type="button" disabled={preparing !== null} onClick={() => { setAttachmentsOpen(false); imagePicker.current?.click(); }}><ImageIcon size={18} />{copy.addImage}</button>
               <button role="menuitem" type="button" disabled={preparing !== null} onClick={() => { setAttachmentsOpen(false); documentPicker.current?.click(); }}><File size={18} />{copy.addFile}</button>
+              <p className={styles.attachmentHint}>{ui.fileTypes.replace("{count}", String(FILE_LIMITS.count)).replace("{file}", String(FILE_LIMITS.fileBytes / 1024 / 1024)).replace("{total}", String(FILE_LIMITS.totalBytes / 1024 / 1024))}</p>
             </div>}
           </div>
           <div className={styles.inputShell} data-voice-active={voiceStatus !== "idle" || undefined}>
-            {voiceStatus !== "idle" && <div className={styles.inputOverlay} aria-hidden="true">
+            {voiceStatus !== "idle" && <div className={styles.inputOverlay} aria-hidden="true" dir="auto">
               <span>{voiceBase.current}</span>{voiceSegments.map(segment => <span key={segment.id} className={segment.partial ? styles.voiceSegmentPartial : styles.voiceSegmentFinal}>{segment.text}</span>)}
             </div>}
-            <textarea ref={input} className={styles.input} rows={1} aria-label={copy.message} placeholder={copy.placeholder} value={draft}
+            <textarea ref={input} className={styles.input} rows={1} dir="auto" aria-label={copy.message} placeholder={copy.placeholder} value={draft}
             maxLength={AI_LIMITS.messageChars}
             onChange={event => { if (voiceStatus !== "idle") { voiceBase.current = event.target.value; voiceSegmentsRef.current = []; setVoiceSegments([]); voiceLastDraft.current = event.target.value; } setVoiceError(""); setComposerError(""); setDraft(event.target.value); }} onKeyDown={event => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
@@ -1234,7 +1294,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
           </button>
           {pendingId !== null
             ? <button key="stop" className={styles.primarySend} type="button" onClick={stopReply} aria-label={copy.stopResponse} title={copy.stopResponse}><Square size={16} fill="currentColor" aria-hidden="true" /></button>
-            : <button key="send" className={styles.primarySend} type="submit" disabled={(!draft.trim() && !files.length) || preparing !== null || voiceStatus === "connecting" || voiceStatus === "finalizing"} aria-label={copy.sendMessage} title={copy.sendMessage}><ArrowUp size={21} aria-hidden="true" /></button>}
+            : <button key="send" className={styles.primarySend} type="submit" disabled={restoring || loadError || (!draft.trim() && !files.length) || preparing !== null || voiceStatus === "connecting" || voiceStatus === "finalizing"} aria-label={copy.sendMessage} title={copy.sendMessage}><ArrowUp size={21} aria-hidden="true" /></button>}
         </form>
         </div>
         {preparing !== null && <div className={styles.fileStatus} role="status">{copy.preparing}: {preparing}% <button type="button" onClick={() => { fileRead.current?.abort(); fileRead.current = null; setPreparing(null); }}>{copy.cancel}</button></div>}

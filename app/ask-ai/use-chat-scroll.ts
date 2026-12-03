@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export function useChatScroll(conversationId: string | null) {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef<() => void>(() => {});
+  const [showLatest, setShowLatest] = useState(false);
   const followBottom = useCallback(() => follow.current(), []);
 
   useEffect(() => {
@@ -17,9 +18,11 @@ export function useChatScroll(conversationId: string | null) {
     let written = -1;
     let touchY = 0;
     let scrollbarDrag = false;
-    const stop = () => { pinned = false; };
+    const updateButton = () => setShowLatest(!pinned && element.scrollHeight - element.clientHeight - element.scrollTop > 72);
+    const stop = () => { pinned = false; updateButton(); };
     const schedule = () => {
-      if (!pinned) return;
+      if (!pinned) { updateButton(); return; }
+      setShowLatest(false);
       const bottom = Math.max(0, element.scrollHeight - element.clientHeight);
       element.scrollTop = bottom;
       written = element.scrollTop;
@@ -48,6 +51,7 @@ export function useChatScroll(conversationId: string | null) {
         schedule();
       }
       previous = top;
+      updateButton();
     };
     // Observe rendered Markdown height, not incoming network chunks.
     const observer = new ResizeObserver(schedule);
@@ -76,5 +80,5 @@ export function useChatScroll(conversationId: string | null) {
   }, []);
 
   useLayoutEffect(() => { followBottom(); }, [conversationId, followBottom]);
-  return { viewport, content, followBottom };
+  return { viewport, content, followBottom, showLatest };
 }
