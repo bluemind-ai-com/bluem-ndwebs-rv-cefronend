@@ -20,36 +20,59 @@ export function mixedText(children: ReactNode): ReactNode {
     .map((part, index) => index % 2 ? <bdi dir="ltr" key={index}>{part}</bdi> : part));
 }
 
+function ResponseLink({ href, children }: { href?: string; children?: ReactNode }) {
+  const { locale } = useLocalization();
+  const ui = chatUiCopy[locale];
+  let label: string | undefined;
+  try {
+    const url = new URL(href || "", "https://bluemindwebservice.com");
+    if (["bluemindwebservice.com", "www.bluemindwebservice.com"].includes(url.hostname)) {
+      label = ({ "/quote": ui.prices, "/care": ui.care, "/contact": ui.contact } as Record<string, string>)[url.pathname];
+    }
+  } catch { /* Markdown has already applied its safe URL policy. */ }
+  if (!href) return <span>{children}</span>;
+  if (href.startsWith("mailto:")) return <a href={href}><bdi>{children}</bdi></a>;
+  return <a href={href} target="_blank" rel="noopener noreferrer" title={ui.newTab}>
+    <bdi>{label || children}</bdi><ExternalLink className={styles.linkIcon} size={13} aria-hidden="true" />
+    <span className={styles.srOnly}> ({ui.newTab})</span>
+  </a>;
+}
+
+// Some responses use bare site paths. Only link these known destinations in
+// parsed text nodes; code and existing Markdown links remain untouched.
+function responseText(children: ReactNode): ReactNode {
+  return Children.map(children, child => {
+    if (typeof child !== "string") return child;
+    const parts: ReactNode[] = [];
+    let cursor = 0;
+    for (const match of child.matchAll(/(^|[\s([{])\/(quote|care|contact)(?=$|[\s)\]},.!?;:])/g)) {
+      const start = match.index + match[1].length;
+      parts.push(mixedText(child.slice(cursor, start)));
+      parts.push(<ResponseLink key={start} href={`/${match[2]}`}>{`/${match[2]}`}</ResponseLink>);
+      cursor = match.index + match[0].length;
+    }
+    parts.push(mixedText(child.slice(cursor)));
+    return parts;
+  });
+}
+
 export function ChatMarkdown({ children }: { children: string }) {
   const { locale } = useLocalization();
   const ui = chatUiCopy[locale];
   const components = useMemo<Components>(() => ({
-    a: ({ href, children }) => {
-      let label: string | undefined;
-      try {
-        const url = new URL(href || "", "https://bluemindwebservice.com");
-        if (["bluemindwebservice.com", "www.bluemindwebservice.com"].includes(url.hostname)) {
-          label = ({ "/quote": ui.prices, "/care": ui.care, "/contact": ui.contact } as Record<string, string>)[url.pathname];
-        }
-      } catch { /* Invalid URLs stay subject to react-markdown's safe URL handling. */ }
-      if (!href) return <span>{children}</span>;
-      return <a href={href} target="_blank" rel="noopener noreferrer" title={ui.newTab}>
-        <bdi>{label || children}</bdi><ExternalLink className={styles.linkIcon} size={13} aria-hidden="true" />
-        <span className={styles.srOnly}> ({ui.newTab})</span>
-      </a>;
-    },
+    a: ResponseLink,
     img: ({ alt }) => <span>{alt}</span>,
     pre: ({ children }) => <pre tabIndex={0} aria-label={chatCopy[locale].codeBlock}>{children}</pre>,
     table: ({ children }) => <div className={styles.tableScroll} role="region" tabIndex={0} aria-label={ui.table}><table>{children}</table></div>,
-    p: ({ children }) => <p>{mixedText(children)}</p>,
-    li: ({ children }) => <li>{mixedText(children)}</li>,
-    strong: ({ children }) => <strong>{mixedText(children)}</strong>,
-    em: ({ children }) => <em>{mixedText(children)}</em>,
-    h1: ({ children }) => <h1>{mixedText(children)}</h1>,
-    h2: ({ children }) => <h2>{mixedText(children)}</h2>,
-    h3: ({ children }) => <h3>{mixedText(children)}</h3>,
-    th: ({ children, style }) => <th style={style}>{mixedText(children)}</th>,
-    td: ({ children, style }) => <td style={style}>{mixedText(children)}</td>,
+    p: ({ children }) => <p>{responseText(children)}</p>,
+    li: ({ children }) => <li>{responseText(children)}</li>,
+    strong: ({ children }) => <strong>{responseText(children)}</strong>,
+    em: ({ children }) => <em>{responseText(children)}</em>,
+    h1: ({ children }) => <h1>{responseText(children)}</h1>,
+    h2: ({ children }) => <h2>{responseText(children)}</h2>,
+    h3: ({ children }) => <h3>{responseText(children)}</h3>,
+    th: ({ children, style }) => <th style={style}>{responseText(children)}</th>,
+    td: ({ children, style }) => <td style={style}>{responseText(children)}</td>,
   }), [locale, ui]);
   return <Markdown skipHtml remarkPlugins={[remarkGfm]} components={components}>{children}</Markdown>;
 }

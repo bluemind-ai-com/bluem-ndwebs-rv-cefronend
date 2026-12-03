@@ -96,6 +96,20 @@ test("native share reports success, cancellation and failure without copying une
   }
 });
 
+test("bare known paths become links, while code and unsafe URLs stay safe", async ({ page }) => {
+  await setup(page);
+  await expect(user(page)).toBeVisible();
+  await page.route("**/api/ai/conversations/*", route => route.fulfill({ json: { conversation: { id, title: "Paths", messages: [
+    { role: "assistant", content: "Prices: /quote, care: /care and contact: /contact.\n\n`/quote` and [unsafe](javascript:alert(1))" },
+  ] } } }));
+  await page.reload();
+  const article = page.getByRole("article", { name: chatCopy.en.aiResponse, exact: true });
+  for (const path of ["/quote", "/care", "/contact"]) await expect(article.locator(`a[href='${path}']`)).toHaveAttribute("target", "_blank");
+  await expect(article.locator("code")).toHaveText("/quote");
+  await expect(article.locator("code a")).toHaveCount(0);
+  await expect(article.locator("a[href^='javascript:']")).toHaveCount(0);
+});
+
 test("streaming follows bottom, respects reading older content, and Stop preserves a new draft", async ({ page }) => {
   await page.addInitScript(() => {
     const fetchOriginal = window.fetch;
