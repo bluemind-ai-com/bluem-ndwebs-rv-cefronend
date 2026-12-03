@@ -1,11 +1,17 @@
 import { expect, test } from "@playwright/test";
 import path from "node:path";
+import { chatCopy } from "../../app/ask-ai/chat-copy";
 
-test("touch pinch, zoom and pan work in the full-screen image viewer", async ({ browser }) => {
+test("touch pinch, zoom and pan work in the full-screen image viewer", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
-  await page.goto("http://localhost:3198/ask-ai");
-  await page.getByLabel("Upload images", { exact: true }).setInputFiles(path.join(__dirname, "fixtures", "sample.png"));
+  await page.addInitScript(() => {
+    localStorage.setItem("bluemind-language", "en");
+    localStorage.setItem("bluemind-cookie-consent", JSON.stringify({ necessary: true, analytics: false, marketing: false, updatedAt: new Date().toISOString() }));
+  });
+  await page.route("**/api/ai/conversations", route => route.fulfill({ json: { conversations: [] } }));
+  await page.goto(`${baseURL}/ask-ai`);
+  await page.getByLabel(chatCopy.en.addImage, { exact: true }).setInputFiles(path.join(__dirname, "fixtures", "sample.png"));
   await page.getByRole("button", { name: "Open image sample.png", exact: true }).tap();
   const viewer = page.getByRole("dialog");
   const content = viewer.locator(".react-transform-component");

@@ -49,7 +49,12 @@ export function MessageActions({ text, feedback, generating, onFeedback, onRegen
           return;
         } catch (error) {
           // Closing the native share sheet is not a request to copy the response.
-          announce(error instanceof Error && error.name === "AbortError" ? ui.shareCancelled : ui.shareError);
+          if (error instanceof Error && error.name === "AbortError") {
+            announce(ui.shareCancelled);
+            return;
+          }
+          await navigator.clipboard.writeText(text);
+          announce(ui.shareCopied, true);
           return;
         }
       }

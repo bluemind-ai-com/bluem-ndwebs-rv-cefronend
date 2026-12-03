@@ -80,10 +80,10 @@ test("restore loading does not flash welcome; full history and collapsed choice 
   await page.screenshot({ path: testInfo.outputPath("sidebar-collapsed.png") });
 });
 
-test("native share reports success, cancellation and failure without copying unexpectedly", async ({ page }) => {
+test("native share reports success, respects cancellation and copies on failure", async ({ page }) => {
   await setup(page);
   await expect(user(page)).toBeVisible();
-  for (const [mode, text] of [["success", chatUiCopy.en.shared], ["cancel", chatUiCopy.en.shareCancelled], ["fail", chatUiCopy.en.shareError]]) {
+  for (const [mode, text] of [["success", chatUiCopy.en.shared], ["cancel", chatUiCopy.en.shareCancelled], ["fail", chatUiCopy.en.shareCopied]]) {
     await page.evaluate(mode => Object.defineProperty(navigator, "share", { configurable: true, value: async (data: ShareData) => {
       (window as any).sharedText = data.text;
       if (mode === "cancel") throw new DOMException("Cancelled", "AbortError");
@@ -92,7 +92,8 @@ test("native share reports success, cancellation and failure without copying une
     await page.getByRole("button", { name: chatCopy.en.share, exact: true }).click();
     await expect(page.getByText(text, { exact: true })).toBeVisible();
     expect(await page.evaluate(() => (window as any).sharedText)).toContain("Business Website");
-    expect(await page.evaluate(() => (window as any).copiedText)).toBeUndefined();
+    if (mode === "fail") expect(await page.evaluate(() => (window as any).copiedText)).toContain("Business Website");
+    else expect(await page.evaluate(() => (window as any).copiedText)).toBeUndefined();
   }
 });
 

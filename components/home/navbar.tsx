@@ -65,9 +65,17 @@ type NavbarProps = {
   onMenuOpenChange?: (open: boolean) => void;
 };
 
-export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: NavbarProps) {
+export default function Navbar({ activePath = "/", menuOpen = false, onMenuOpenChange = noop }: NavbarProps) {
   const { locale, languages, setLocale } = useLocalization();
   const [languageOpen, setLanguageOpen] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const query = matchMedia("(max-width: 767px)");
+    const update = () => setMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
@@ -89,6 +97,7 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
   };
 
   const openDropdown = () => {
+    if (matchMedia("(max-width: 767px)").matches) return;
     clearDropdownTimer();
     setLanguageOpen(false);
     onMenuOpenChange(false);
@@ -245,14 +254,19 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
             ref={menuToggleRef}
             className={styles.navigationToggle}
             type="button"
-            aria-expanded={dropdownOpen}
-            aria-controls="header-navigation"
+            aria-expanded={mobile ? menuOpen : dropdownOpen}
+            aria-controls={mobile ? "mobile-site-navigation" : "header-navigation"}
+            data-site-menu-trigger
             data-no-translate
             onPointerEnter={(event) => { if (event.pointerType === "mouse") openDropdown(); }}
             onPointerLeave={(event) => { if (event.pointerType === "mouse") scheduleDropdownClose(); }}
-            onPointerDown={(event) => { pointerTypeRef.current = event.pointerType; }}
+            onPointerDown={(event) => {
+              pointerTypeRef.current = event.pointerType;
+              if (mobile) { event.preventDefault(); event.currentTarget.focus({ preventScroll: true }); }
+            }}
             onClick={(event) => {
               clearDropdownTimer();
+              if (mobile) { setLanguageOpen(false); setDropdownOpen(false); onMenuOpenChange(!menuOpen); return; }
               // A mouse click following hover should keep the newly opened panel open.
               if (event.detail > 0 && pointerTypeRef.current === "mouse") openDropdown();
               else if (dropdownOpen) setDropdownOpen(false);
@@ -261,6 +275,7 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
             onKeyDown={(event) => {
               if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
               event.preventDefault();
+              if (mobile) { setLanguageOpen(false); onMenuOpenChange(true); return; }
               const focusIndex = event.key === "ArrowUp" ? -1 : 0;
               if (dropdownOpen) focusDropdownItem(focusIndex);
               else {

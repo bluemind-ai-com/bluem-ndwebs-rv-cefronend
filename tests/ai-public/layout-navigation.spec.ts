@@ -91,19 +91,17 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [390, 768,
     await expect(links).toHaveCount(10);
     expect(await links.evaluateAll(els => els.map(el => el.getAttribute("href")))).toEqual(paths);
     await expect(links.nth(4)).toHaveText(conceptNames[locale]);
-    // Mobile navigation no longer presents history; the data remains in the desktop view.
-    const conversations = sidebar.locator('[class*="historyItem"]');
+    const conversations = menu.locator('[class*="historyItem"]');
     await expect(conversations).toHaveCount(3);
     await expect(conversations.first()).toHaveAttribute("aria-current", "page");
-    if (width < 768) await expect(menu.locator('[class*="historyItem"]')).toHaveCount(0);
-    for (let i = 0; width >= 768 && i < 3; i++) {
+    for (let i = 0; i < 3; i++) {
       const title = conversations.nth(i).locator("span");
       await expect(title).toHaveCSS("direction", i === 0 ? "rtl" : "ltr");
       const height = (await title.boundingBox())!.height;
       expect(height).toBeGreaterThan(21);
       expect(height).toBeLessThanOrEqual(43);
     }
-    const gap = width < 768 ? 0 : await menu.evaluate(el => {
+    const gap = await menu.evaluate(el => {
       const history = el.querySelector('[class*="historySections"] nav')!.getBoundingClientRect();
       const links = el.querySelector('[class*="exploreNav"]')!.getBoundingClientRect();
       return links.top - history.bottom;

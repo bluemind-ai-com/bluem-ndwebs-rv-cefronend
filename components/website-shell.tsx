@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Footer } from "./home/sections";
@@ -10,7 +9,7 @@ import { isCustomerPath } from "../app/lib/customer/routes";
 import BottomNavigation from "./bottom-navigation";
 import RouteScrollState from "./route-scroll-state";
 import RouteTransition from "./route-transition";
-import SiteMenuOverlay from "./site-menu-overlay";
+import MobileSiteNavigation from "./mobile-site-navigation";
 
 function AmbientPageShell({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`site-ambient-shell${className ? ` ${className}` : ""}`}>{children}</div>;
@@ -18,20 +17,10 @@ function AmbientPageShell({ children, className = "" }: { children: ReactNode; c
 
 export default function WebsiteShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
-  const [menuScrollPosition, setMenuScrollPosition] = useState({ x: 0, y: 0 });
-  const setMenuOpenWithPosition = useCallback((nextOpen: boolean) => {
-    if (nextOpen) {
-      setMenuScrollPosition({ x: window.scrollX, y: window.scrollY });
-    }
-    setMenuOpen(nextOpen);
-  }, []);
   const customer = isCustomerPath(pathname);
   const excluded = pathname === "/dashboard-preview" || pathname === "/menu" || pathname.startsWith("/demo/restaurant");
   const homePage = pathname === "/";
 
-  useEffect(() => { setMenuOpen(false); }, [pathname]);
 
   if (customer) return <AmbientPageShell className="account-ambient"><RouteScrollState /><RouteTransition>{children}</RouteTransition>{pathname !== "/blue-mind-ai" && <BottomNavigation />}</AmbientPageShell>;
   if (excluded) return children;
@@ -41,11 +30,10 @@ export default function WebsiteShell({ children }: { children: ReactNode }) {
     <RouteTransition>{children}</RouteTransition>
   </AmbientPageShell>;
 
-  return <AmbientPageShell className={pathname === "/security" || pathname === "/templates" ? "blue-top-ambient" : ""}>
+  return <MobileSiteNavigation pathname={pathname}>{menu => <AmbientPageShell className={pathname === "/security" || pathname === "/templates" ? "blue-top-ambient" : ""}>
     <RouteScrollState />
-    <Navigation menuOpen={menuOpen} onMenuOpenChange={setMenuOpenWithPosition} />
+    <Navigation menuOpen={menu.open} onMenuOpenChange={menu.setOpen} />
     <PageContent><RouteTransition>{children}</RouteTransition></PageContent>
     {homePage ? null : <Footer textEffects={pathname === "/"} />}
-    <SiteMenuOverlay open={menuOpen} onClose={closeMenu} scrollPosition={menuScrollPosition} currentPath={pathname} />
-  </AmbientPageShell>;
+  </AmbientPageShell>}</MobileSiteNavigation>;
 }

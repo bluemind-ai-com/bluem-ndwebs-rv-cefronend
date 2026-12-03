@@ -32,7 +32,8 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [360, 390,
     await input.fill(`${locale}: preserved draft`);
     await trigger.click();
     await expect(root).toHaveAttribute("data-mobile-menu", "open");
-    await expect(menu.locator('[class*="historyLabel"], [class*="historyItem"]')).toHaveCount(0);
+    await expect(menu.locator('[class*="historyItem"]')).toHaveCount(1);
+    await expect(menu.locator('[class*="historyLabel"]')).toBeVisible();
     const links = menu.locator("a");
     expect(await links.evaluateAll(els => els.map(el => el.getAttribute("href")))).toEqual(paths);
     for (const selector of ['[class*="historySections"]', '[class*="exploreNav"]']) {
@@ -56,7 +57,7 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [360, 390,
     const newChat = menu.getByRole("button", { name: chatCopy[locale].newChat, exact: true });
     await expect(newChat).toBeInViewport();
     expect((await newChat.boundingBox())!.width).toBeLessThan((await menu.boundingBox())!.width - 40);
-    expect((await newChat.boundingBox())!.y).toBeGreaterThan((await links.last().boundingBox())!.y);
+    expect((await newChat.boundingBox())!.y).toBeLessThan((await menu.locator('[class*="historyItem"]').boundingBox())!.y);
     await page.screenshot({ path: info.outputPath(`menu-${locale}-${width}.png`) });
     await close.click();
     await expect(root).toHaveAttribute("data-mobile-menu", "closed");
@@ -68,7 +69,7 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [360, 390,
     });
     await trigger.click();
     await expect(root).toHaveAttribute("data-mobile-menu", "open");
-    await newChat.scrollIntoViewIfNeeded();
+    await links.last().scrollIntoViewIfNeeded();
     await expect(newChat).toBeInViewport();
     await expect(links.last()).toBeInViewport();
     expect(await menu.locator('[class*="historySections"]').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);

@@ -142,10 +142,10 @@ function serverConversation(value: unknown): Conversation | null {
   return { id, ...(backendId ? { backendId } : {}), title: typeof (value as { title?: unknown }).title === "string" ? (value as { title: string }).title : "Website idea", messages, ...(source ? { source } : {}) };
 }
 
-function History({ conversations, activeId, compact = false, onSelect, onNew, accountMode = false, showExplore = false, mobileNavigationOnly = false, onNavigate, historyError, onRefresh }: {
+function History({ conversations, activeId, compact = false, onSelect, onNew, accountMode = false, showExplore = false, onNavigate, historyError, onRefresh }: {
   conversations: Conversation[]; activeId: string | null; compact?: boolean;
   onSelect: (id: string) => void; onNew: () => void; accountMode?: boolean;
-  showExplore?: boolean; mobileNavigationOnly?: boolean; onNavigate?: () => void;
+  showExplore?: boolean; onNavigate?: () => void;
   historyError?: boolean; onRefresh?: () => void;
 }) {
   const { locale, translate } = useLocalization();
@@ -158,7 +158,7 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
       <SquarePen size={20} aria-hidden="true" /><span hidden={compact}>{copy.newChat}</span>
     </button>;
   return <>
-    {!mobileNavigationOnly && newChatButton}
+    {newChatButton}
     {accountMode && !compact && <nav className={styles.accountMenuNav} aria-label={copy.accountNavigation}>
       <Link href="/dashboard"><Home size={17} aria-hidden="true" /><span>{copy.home}</span></Link>
       <Link href="/blue-mind-ai" aria-current="page"><Sparkles size={17} aria-hidden="true" /><span>BlueMind AI</span></Link>
@@ -166,15 +166,15 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
       <Link href="/account"><Settings size={17} aria-hidden="true" /><span>{copy.account}</span></Link>
     </nav>}
     <div className={styles.historySections} data-public-history={showExplore || undefined}>
-    {!mobileNavigationOnly && <nav className={styles.history} aria-label={copy.conversations}>
+    <nav className={styles.history} aria-label={copy.conversations}>
       {!compact && <p className={styles.historyLabel}>{copy.conversations}</p>}
       {conversations.map(conversation => <button key={conversation.id} type="button" className={styles.historyItem}
         aria-current={activeId === conversation.id ? "page" : undefined} aria-label={conversation.title} title={conversation.title}
         onClick={() => onSelect(conversation.id)}>
         <MessageSquare size={18} aria-hidden="true" /><span hidden={compact} dir="auto">{conversation.title}</span>
       </button>)}
-    </nav>}
-    {!mobileNavigationOnly && historyError && <div className={styles.historyStatus} role="status">{!compact && chatUiCopy[locale].historyError} <button type="button" title={chatUiCopy[locale].historyError} onClick={onRefresh}>{copy.retry}</button></div>}
+    </nav>
+    {historyError && <div className={styles.historyStatus} role="status">{!compact && chatUiCopy[locale].historyError} <button type="button" title={chatUiCopy[locale].historyError} onClick={onRefresh}>{copy.retry}</button></div>}
     {showExplore && <nav className={styles.exploreNav} aria-label={copy.exploreTitle}>
       {!compact && <p className={styles.exploreLabel}>{copy.exploreTitle}</p>}
       {chatNavigation.map(([href, Icon]) => {
@@ -185,7 +185,6 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
         </Link>;
       })}
     </nav>}
-    {mobileNavigationOnly && newChatButton}
     </div>
   </>;
 }
@@ -209,6 +208,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const [historyError, setHistoryError] = useState(false);
   const loadController = useRef<AbortController | null>(null);
   const historyController = useRef<AbortController | null>(null);
+  const initialHistory = useRef<Promise<void> | null>(null);
   const navigationEpoch = useRef(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerClosing, setDrawerClosing] = useState(false);
@@ -276,6 +276,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     historyController.current?.abort();
     const controller = new AbortController();
     historyController.current = controller;
+    let timedOut = false;
+    const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, 15000);
     try {
       const response = await fetch("/api/ai/conversations", { credentials: "same-origin", cache: "no-store", signal: controller.signal });
       if (!response.ok) throw new Error("history");
@@ -291,7 +293,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         return [...current, ...loaded.filter(item => !known.has(item.backendId || item.id))];
       });
       setHistoryError(false);
-    } catch { if (!controller.signal.aborted) setHistoryError(true); }
+    } catch { if (historyController.current === controller && (!controller.signal.aborted || timedOut)) setHistoryError(true); }
+    finally { window.clearTimeout(timeout); }
   }, []);
 
   const loadConversation = useCallback(async (id: string, backendId = id) => {
@@ -514,6 +517,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     let stream: MediaStream | null = null;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      await initialHistory.current;
       if (epoch !== voiceEpoch.current) { stream.getTracks().forEach(track => track.stop()); return; }
       const response = await fetch("/api/ai/voice/session", {
         method: "POST", credentials: "same-origin", cache: "no-store",
@@ -783,7 +787,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     const epoch = navigationEpoch.current;
     // Load the list even for a deep link. Sequence the initial requests so a new
     // visitor identity cookie is established before requesting its conversation.
-    void refreshHistory().then(() => { if (active && persistedId && !TEST_SITE && navigationEpoch.current === epoch) void loadConversation(persistedId); });
+    initialHistory.current = refreshHistory();
+    void initialHistory.current.then(() => { if (active && persistedId && !TEST_SITE && navigationEpoch.current === epoch) void loadConversation(persistedId); });
     if (persistedId) {
       setActiveId(persistedId);
       if (TEST_SITE) setRestoring(false);
@@ -978,6 +983,10 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     running.timeout = window.setTimeout(() => running.controller.abort(), 65000);
     setConversations(current => current.map(conversation => conversation.id === id ? { ...conversation, error: undefined, retryMessageId: undefined, stopped: false } : conversation));
     try {
+      // The history request establishes guest cookies. Do not race a second
+      // identity request when a visitor sends immediately after opening chat.
+      await initialHistory.current;
+      if (request.current !== running || running.controller.signal.aborted) return;
       const turns = conversationMessages.filter(message => message.complete || (message.stopped && message.text.trim())).map(message => ({ id: message.id, role: message.role,
         content: message.card ? [message.text, messageCardText(message.card)].filter(Boolean).join("\n\n") : message.text,
         ...(message.attachments?.length ? { attachments: message.attachments.map(wireAttachment) } : {}) }));
@@ -1189,6 +1198,12 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         && message.text.length + messageCardText(card).length + 2 <= AI_LIMITS.assistantChars ? { ...message, card } : message) } : conversation));
   }
 
+  function applySuggestion(value: string) {
+    setDraft(value);
+    input.current?.focus({ preventScroll: true });
+    window.requestAnimationFrame(() => input.current?.setSelectionRange(value.length, value.length));
+  }
+
   const historyProps = { conversations, activeId, onSelect: chooseConversation, onNew: () => chooseConversation(null), showExplore: publicAskAi, onNavigate: publicAskAi ? closeDrawer : undefined, historyError, onRefresh: () => { void refreshHistory(); } };
   const hideWelcome = hasMessages || restoring || loadError;
   const thinkingIndicator = <div key={`thinking-${animatedId}`} className={styles.assistant} role="status" aria-label={copy.thinking}>
@@ -1222,7 +1237,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
           <span dir="ltr">BlueMind AI</span>
           <button className={styles.iconControl} type="button" aria-label={copy.closeSidebar} title={copy.closeSidebar} onClick={closeDrawer}><X size={20} aria-hidden="true" /></button>
         </div>
-        <History {...historyProps} mobileNavigationOnly />
+        <History {...historyProps} />
       </div>
     </div>}
     {!TEST_SITE && !publicAskAi && <dialog id="ai-chat-history" ref={drawer} className={styles.drawer} aria-label={copy.chatSidebar} data-open={drawerOpen ? "true" : "false"} data-closing={drawerClosing ? "true" : "false"} onClose={() => { setDrawerOpen(false); setDrawerClosing(false); }} onCancel={event => {
@@ -1281,9 +1296,9 @@ export default function ChatWorkspace({ available, embedded = false, account = f
             </div>
             : <p>{landingCopy.heading}</p>}
           {!TEST_SITE && !publicAskAi && <p className={styles.emptyIntro}>{copy.intro}</p>}
-          {publicAskAi && <div className={styles.mobileSuggestions}>
+          {publicAskAi && <div className={styles.mobileSuggestions} data-hidden={Boolean(draft.trim())} aria-hidden={Boolean(draft.trim())} inert={Boolean(draft.trim())}>
             <div className={styles.suggestions}>
-              {landingCopy.suggestions.map(suggestion => <button className={styles.chip} key={suggestion} type="button" onClick={() => { setDraft(suggestion); input.current?.focus({ preventScroll: true }); }}>{suggestion}</button>)}
+              {landingCopy.suggestions.map(suggestion => <button className={styles.chip} key={suggestion} type="button" onPointerDown={event => event.preventDefault()} onClick={() => applySuggestion(suggestion)}>{suggestion}</button>)}
             </div>
           </div>}
         </div>
@@ -1314,7 +1329,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       <div className={styles.composerArea}>
         <div className={styles.suggestionReveal} data-hidden={hideWelcome} aria-hidden={hideWelcome} inert={hideWelcome}>
           <div className={styles.suggestionClip}><div className={styles.suggestions}>
-            {landingCopy.suggestions.map(suggestion => <button className={styles.chip} key={suggestion} type="button" onClick={() => { setDraft(suggestion); input.current?.focus({ preventScroll: true }); }}>{suggestion}</button>)}
+            {landingCopy.suggestions.map(suggestion => <button className={styles.chip} key={suggestion} type="button" onPointerDown={event => event.preventDefault()} onClick={() => applySuggestion(suggestion)}>{suggestion}</button>)}
           </div></div>
         </div>
         <div className={styles.composerWrap}>

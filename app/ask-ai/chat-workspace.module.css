@@ -394,9 +394,12 @@
 /* Chat text owns its palette and typography, including Markdown descendants.
    Global marketing-page paragraph/control rules must not recolor the bubbles. */
 .chat :is(.main, .sidebar, .drawer) :is(p, li, a, button, input, textarea, h1, h2, h3, h4, h5, h6, span, strong, em, small, bdi) { font-family: var(--chat-font) !important; }
-.chat .messageText, .chat .messageText :is(p, li, ol, ul, a, strong, em, span, bdi) { color: #fff !important; }
+.chat .messageText { color: #fff !important; }
+.chat .messageText :where(*) { color: inherit !important; }
 .chat .messageText a { text-decoration: underline; }
-.chat .assistant :is(p, h1, h2, h3, h4, h5, h6, li, ol, ul, strong, em, blockquote, small, td, th) { color: #142d4e !important; }
+.chat .markdown { color: #142d4e !important; }
+.chat .markdown :where(*) { color: inherit !important; }
+.chat .markdown ::marker { color: #142d4e; }
 .chat :is(.messageText, .markdown) { text-align: start; user-select: text; }
 .chat .markdown a { color: #174a87; overflow-wrap: anywhere; cursor: pointer; }
 .chat .markdown a:hover { color: #0c345f; text-decoration-thickness: 2px; }
@@ -425,7 +428,12 @@
   .chat[data-public-chat="true"] .mobileDrawer .exploreItem { width: 100%; min-height: 46px; margin: 0 0 3px; padding: 10px; gap: 12px; font-size: 15px; line-height: 1.5; }
   .mobileDrawer .exploreItem svg { width: 20px; height: 20px; color: #526d8d; }
   .mobileDrawer .exploreItem span { min-width: 0; overflow-wrap: anywhere; }
-  .chat[data-public-chat="true"] .mobileDrawer .newChat { width: fit-content; max-width: 100%; margin: 14px 0 4px; padding: 10px 14px; gap: 8px; min-height: 44px; border: 1px solid #dce3eb; border-radius: 12px !important; background: #ffffffb3; font-size: 14px; white-space: normal; }
+  .chat[data-public-chat="true"] .mobileDrawer .newChat { width: fit-content; max-width: 100%; margin: 0 0 8px; padding: 10px 14px; gap: 8px; min-height: 44px; border: 1px solid #dce3eb; border-radius: 12px !important; background: #ffffffb3; font-size: 14px; white-space: normal; }
+  .mobileDrawer .history { margin-top: 8px; }
+  .mobileDrawer .history:not(:has(button)) { display: none; }
+  .mobileDrawer .historyLabel { margin-bottom: 6px; }
+  .mobileDrawer .historyItem { margin-bottom: 4px; text-align: start; }
+  .chat[data-public-chat="true"] .mobileDrawer .history:has(button) ~ .exploreNav { margin-top: 16px; }
   .chat[data-public-chat="true"] :is(.mobileDrawerTop .iconControl, .topbar .mobileMenu) { border: 1px solid #c9d6e370; border-radius: 50% !important; background: #ffffffb3; box-shadow: none; transition: background-color 160ms ease; }
   .chat[data-public-chat="true"] :is(.mobileDrawerTop .iconControl, .topbar .mobileMenu):is(:hover, :active) { background: #eaf1f8 !important; transform: none !important; }
   .chat[data-public-chat="true"] .topbar .mobileMenu { box-sizing: border-box; width: 48px; height: 48px; flex-basis: 48px; border: 1px solid #ffffff99; border-radius: 999px !important; background: #ffffff66; box-shadow: 0 2px 6px #142d4e0a; color: #142d4e; }
@@ -495,6 +503,8 @@
   .chat:not(.embedded) .primarySend { grid-column: 4; grid-row: 2; }
   .chat:not(.embedded) :is(.voiceControl, .primarySend) { width: 44px; height: 44px; margin-bottom: 0; }
   .chat .actionButtons button { width: 44px; height: 44px; flex-basis: 44px; }
+  .chat .attachmentMenu { max-height: max(88px, calc(var(--chat-height, 100dvh) - 156px - env(safe-area-inset-top))); overflow-y: auto; overscroll-behavior: contain; }
+  .chat :is(.attachmentMenu button, .replyError button, .fileStatus button, .voiceStatus button) { min-width: 44px; min-height: 44px; }
 }
 
 .mobileSuggestions { display: none; }
@@ -506,7 +516,12 @@
   .chat[data-public-chat="true"] .topbar { padding-block: calc(6px + env(safe-area-inset-top)) 6px; }
   .chat[data-public-chat="true"][data-welcome] .content { min-height: 0; margin: 0; padding: 0; overflow: hidden; }
   .chat[data-public-chat="true"][data-welcome="true"] .empty { position: absolute; inset: 0; justify-content: flex-start; padding: 32px 16px 20px; overflow-y: auto; overscroll-behavior: contain; }
-  .chat[data-public-chat="true"] .mobileSuggestions { display: block; width: 100%; max-width: 440px; margin-top: 20px; }
+  .chat[data-public-chat="true"] .empty > * { flex-shrink: 0; }
+  .chat[data-public-chat="true"] .empty > h1 { margin-top: auto; }
+  .chat[data-public-chat="true"] .mobileSuggestions { display: block; width: 100%; max-width: 440px; margin-top: 20px; opacity: 1; transform: translateY(0); transition: opacity 200ms ease-out, transform 200ms ease-out, visibility 0s; }
+  .chat[data-public-chat="true"] .mobileSuggestions[data-hidden="true"] { opacity: 0; transform: translateY(10px); visibility: hidden; pointer-events: none; transition: opacity 200ms ease-out, transform 200ms ease-out, visibility 0s 200ms; }
+  .chat[data-public-chat="true"] .mobileSuggestions .suggestions { direction: ltr; gap: 4px; padding: 0; }
+  .chat[data-public-chat="true"] .mobileSuggestions .chip { min-height: 44px; padding: 10px 12px; border: 0; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: #142d4e; font-size: 16px; text-align: left; transform: none !important; }
   .chat[data-public-chat="true"] .composerArea .suggestionReveal { display: none; }
   .chat[data-public-chat="true"][data-welcome] .composerArea { display: block; align-self: stretch; width: 100%; max-width: none; margin: 0; padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   .chat[data-public-chat="true"][data-keyboard="true"] .composerArea { padding-bottom: 8px; }
@@ -515,4 +530,8 @@
   .chat[data-public-chat="true"] .composer[data-expanded="false"] { grid-template-rows: 44px; }
   .chat[data-public-chat="true"] .composer[data-expanded="false"] .inputShell { grid-column: 2; grid-row: 1; }
   .chat[data-public-chat="true"] .composer[data-expanded="false"] :is(.attachmentArea, .voiceControl, .primarySend) { grid-row: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat[data-public-chat="true"] .mobileSuggestions[data-hidden] { transition: none; }
 }

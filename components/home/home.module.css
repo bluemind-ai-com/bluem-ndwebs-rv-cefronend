@@ -86,6 +86,7 @@
 .navigationToggle svg { flex-shrink: 0; transition: transform 160ms ease; }
 .navigationToggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .desktopDropdown { position: absolute; z-index: 40; left: 0; right: 0; top: 100%; visibility: hidden; pointer-events: none; }
+@media (max-width: 767px) { .desktopDropdown { display: none; } }
 /* A stationary bridge joins the trigger to the panel while its surface slides. */
 .desktopDropdown::before { position: absolute; inset-inline: 0; top: -24px; height: 24px; content: ""; }
 .desktopDropdown[data-present="true"] { visibility: visible; pointer-events: auto; }

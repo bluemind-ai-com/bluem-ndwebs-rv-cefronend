@@ -5,7 +5,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 type Phase = "closed" | "opening" | "open" | "dragging" | "closing";
 type Gesture = { id: number; x: number; y: number; start: number; lastX: number; lastTime: number; velocity: number; locked: boolean };
 
-export function useMobileChatMenu(enabled: boolean, root: RefObject<HTMLDivElement | null>) {
+export function useMobileChatMenu(enabled: boolean, root: RefObject<HTMLDivElement | null>, side: "left" | "right" = "left") {
+  const direction = side === "right" ? -1 : 1;
   const [phase, setPhase] = useState<Phase>("closed");
   const currentPhase = useRef<Phase>("closed");
   const panel = useRef<HTMLDivElement>(null);
@@ -29,8 +30,8 @@ export function useMobileChatMenu(enabled: boolean, root: RefObject<HTMLDivEleme
     const width = menu.current?.getBoundingClientRect().width || 1;
     if (!node) return 0;
     const transform = getComputedStyle(node).transform;
-    return transform === "none" ? 0 : Math.max(0, Math.min(1, new DOMMatrixReadOnly(transform).m41 / width));
-  }, []);
+    return transform === "none" ? 0 : Math.max(0, Math.min(1, direction * new DOMMatrixReadOnly(transform).m41 / width));
+  }, [direction]);
   const finishClose = useCallback((restoreFocus = true) => {
     gesture.current = null;
     if (panel.current) panel.current.dataset.dragging = "false";
@@ -139,14 +140,14 @@ export function useMobileChatMenu(enabled: boolean, root: RefObject<HTMLDivEleme
     if (elapsed > 0) current.velocity = (event.clientX - current.lastX) / elapsed;
     current.lastX = event.clientX;
     current.lastTime = event.timeStamp;
-    writeProgress(current.start + dx / (menu.current?.getBoundingClientRect().width || 1));
+    writeProgress(current.start + direction * dx / (menu.current?.getBoundingClientRect().width || 1));
   }
   function pointerUp(event: PointerEvent<HTMLButtonElement>) {
     const current = gesture.current;
     if (!current || current.id !== event.pointerId) return;
     gesture.current = null;
     if (!current.locked) return;
-    const fast = event.timeStamp - current.lastTime < 120 && current.velocity < -.45;
+    const fast = event.timeStamp - current.lastTime < 120 && direction * current.velocity < -.45;
     settle(!(progress() < .72 || fast));
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   }
@@ -157,7 +158,7 @@ export function useMobileChatMenu(enabled: boolean, root: RefObject<HTMLDivEleme
     if (locked) settle(true);
   }
 
-  return { phase, active, expanded, panel, menu, trigger, open, close, transitionEnd,
+  return { phase, active, expanded, panel, menu, trigger, open, close, reset: finishClose, transitionEnd,
     scrimProps: {
       onPointerDown: pointerDown, onPointerMove: pointerMove, onPointerUp: pointerUp,
       onPointerCancel: cancelGesture, onLostPointerCapture: cancelGesture,
