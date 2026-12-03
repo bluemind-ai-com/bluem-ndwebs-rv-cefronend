@@ -37,8 +37,14 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [360, 390,
     await input.fill(`${locale}: preserved draft`);
     await trigger.click();
     await expect(root).toHaveAttribute("data-mobile-menu", "open");
-    await expect(menu.locator('[class*="historyItem"]')).toHaveCount(1);
-    await expect(menu.locator('[class*="historyLabel"]')).toBeVisible();
+    await expect(menu.locator('[class*="historyItem"]')).toHaveCount(0);
+    await expect(menu.locator('[class*="historyLabel"]')).toHaveCount(0);
+    await expect(page.locator('#ai-chat-sidebar [class*="historyItem"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f7f8fa");
+    await expect(page.locator("html")).toHaveCSS("background-color", "rgb(247, 248, 250)");
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 248, 250)");
+    await expect(menu.locator('[class*="drawerInner"]')).toHaveCSS("background-color", "rgb(247, 248, 250)");
+    await expect(menu).toHaveCSS("background-color", "rgb(247, 248, 250)");
     const links = menu.locator("a");
     expect(await links.evaluateAll(els => els.map(el => el.getAttribute("href")))).toEqual(paths);
     for (const selector of ['[class*="historySections"]', '[class*="exploreNav"]']) {
@@ -58,14 +64,31 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [360, 390,
       expect(box.text).toBeCloseTo(geometry[0].text, 0);
     }
     const close = menu.getByRole("button", { name: chatCopy[locale].closeSidebar, exact: true });
-    await expect(close).toHaveCSS("border-radius", "50%");
+    await page.mouse.move(width - 1, 200);
+    for (const property of ["width", "height", "border-radius", "background-color", "border-top-color", "border-top-width", "box-shadow", "backdrop-filter", "color"]) {
+      const expected = await page.locator('[class*="topbar"] button').evaluate((el, property) => getComputedStyle(el).getPropertyValue(property), property);
+      await expect(close).toHaveCSS(property, expected);
+    }
+    await expect(close.locator("svg")).toHaveAttribute("width", "24");
+    await expect(close.locator("svg")).toHaveAttribute("stroke-width", "2");
     const newChat = menu.getByRole("button", { name: chatCopy[locale].newChat, exact: true });
     await expect(newChat).toBeInViewport();
     expect((await newChat.boundingBox())!.width).toBeLessThan((await menu.boundingBox())!.width - 40);
-    expect((await newChat.boundingBox())!.y).toBeLessThan((await menu.locator('[class*="historyItem"]').boundingBox())!.y);
+    const newBox = (await newChat.boundingBox())!;
+    const securityBox = (await links.last().boundingBox())!;
+    const menuBox = (await menu.boundingBox())!;
+    expect(newBox.y - securityBox.y - securityBox.height).toBeGreaterThanOrEqual(12);
+    expect(newBox.y - securityBox.y - securityBox.height).toBeLessThanOrEqual(20);
+    expect(menuBox.x + menuBox.width - newBox.x - newBox.width).toBeCloseTo(24, 0);
+    expect(newBox.height).toBeGreaterThanOrEqual(44);
+    await expect(newChat).toHaveCSS("background-color", "rgba(20, 45, 78, 0.9)");
+    await expect(newChat.locator("span")).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(menu.locator('[class*="drawerInner"] > button')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath(`menu-${locale}-${width}.png`) });
     await close.click();
     await expect(root).toHaveAttribute("data-mobile-menu", "closed");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#d9ecfb");
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(217, 236, 251)");
     await expect(input).toHaveValue(`${locale}: preserved draft`);
     // Emulate available viewport contraction, not a physical phone keyboard.
     await page.evaluate(() => {
@@ -74,12 +97,13 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [360, 390,
     });
     await trigger.click();
     await expect(root).toHaveAttribute("data-mobile-menu", "open");
-    await links.last().scrollIntoViewIfNeeded();
+    await newChat.scrollIntoViewIfNeeded();
     await expect(newChat).toBeInViewport();
     await expect(links.last()).toBeInViewport();
     expect(await menu.locator('[class*="historySections"]').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.keyboard.press("Escape");
+    await expect(root).toHaveAttribute("data-mobile-menu", "closed");
     await expect(input).toHaveValue(`${locale}: preserved draft`);
     await input.fill("");
     await trigger.click();
@@ -87,5 +111,8 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [360, 390,
     await expect(root).toHaveAttribute("data-mobile-menu", "closed");
     await expect(root).toHaveAttribute("data-welcome", "true");
     await expect(page.locator('#ai-chat-sidebar [class*="historyItem"]')).toHaveCount(1);
+    await page.reload();
+    await expect(root).toHaveAttribute("data-mobile-menu", "closed");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#d9ecfb");
   });
 }

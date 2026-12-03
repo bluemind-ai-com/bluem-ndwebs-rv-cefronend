@@ -59,7 +59,8 @@ test("route colors follow menus, browser back and forward without stale canvas",
     (window as unknown as { canvasErrors: string[] }).canvasErrors = errors;
     function sample() {
       const shell = document.querySelector(".site-ambient-shell");
-      const expected = shell?.classList.contains("ai-ambient") ? "rgb(217, 236, 251)" : shell?.classList.contains("blue-top-ambient") ? "rgb(23, 74, 135)" : "rgb(255, 255, 255)";
+      const menuOpen = shell?.querySelector('[data-public-chat="true"][data-mobile-layout="true"]:not([data-mobile-menu="closed"])');
+      const expected = menuOpen ? "rgb(247, 248, 250)" : shell?.classList.contains("ai-ambient") ? "rgb(217, 236, 251)" : shell?.classList.contains("blue-top-ambient") ? "rgb(23, 74, 135)" : "rgb(255, 255, 255)";
       if (shell && getComputedStyle(document.documentElement).backgroundColor !== expected) errors.push(location.pathname);
       requestAnimationFrame(sample);
     }

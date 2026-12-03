@@ -143,11 +143,12 @@ function serverConversation(value: unknown): Conversation | null {
   return { id, ...(backendId ? { backendId } : {}), title: typeof (value as { title?: unknown }).title === "string" ? (value as { title: string }).title : "Website idea", messages, ...(source ? { source } : {}) };
 }
 
-function History({ conversations, activeId, compact = false, onSelect, onNew, accountMode = false, showExplore = false, onNavigate, historyError, onRefresh }: {
+function History({ conversations, activeId, compact = false, onSelect, onNew, accountMode = false, showExplore = false, onNavigate, historyError, onRefresh, mobileNavigation = false }: {
   conversations: Conversation[]; activeId: string | null; compact?: boolean;
   onSelect: (id: string) => void; onNew: () => void; accountMode?: boolean;
   showExplore?: boolean; onNavigate?: () => void;
   historyError?: boolean; onRefresh?: () => void;
+  mobileNavigation?: boolean;
 }) {
   const { locale, translate } = useLocalization();
   const copy = chatCopy[locale];
@@ -159,7 +160,7 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
       <SquarePen size={20} aria-hidden="true" /><span hidden={compact}>{copy.newChat}</span>
     </button>;
   return <>
-    {newChatButton}
+    {!mobileNavigation && newChatButton}
     {accountMode && !compact && <nav className={styles.accountMenuNav} aria-label={copy.accountNavigation}>
       <Link href="/dashboard"><Home size={17} aria-hidden="true" /><span>{copy.home}</span></Link>
       <Link href="/blue-mind-ai" aria-current="page"><Sparkles size={17} aria-hidden="true" /><span>BlueMind AI</span></Link>
@@ -167,15 +168,15 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
       <Link href="/account"><Settings size={17} aria-hidden="true" /><span>{copy.account}</span></Link>
     </nav>}
     <div className={styles.historySections} data-public-history={showExplore || undefined}>
-    <nav className={styles.history} aria-label={copy.conversations}>
+    {!mobileNavigation && <nav className={styles.history} aria-label={copy.conversations}>
       {!compact && <p className={styles.historyLabel}>{copy.conversations}</p>}
       {conversations.map(conversation => <button key={conversation.id} type="button" className={styles.historyItem}
         aria-current={activeId === conversation.id ? "page" : undefined} aria-label={conversation.title} title={conversation.title}
         onClick={() => onSelect(conversation.id)}>
         <MessageSquare size={18} aria-hidden="true" /><span hidden={compact} dir="auto">{conversation.title}</span>
       </button>)}
-    </nav>
-    {historyError && <div className={styles.historyStatus} role="status">{!compact && chatUiCopy[locale].historyError} <button type="button" title={chatUiCopy[locale].historyError} onClick={onRefresh}>{copy.retry}</button></div>}
+    </nav>}
+    {!mobileNavigation && historyError && <div className={styles.historyStatus} role="status">{!compact && chatUiCopy[locale].historyError} <button type="button" title={chatUiCopy[locale].historyError} onClick={onRefresh}>{copy.retry}</button></div>}
     {showExplore && <nav className={styles.exploreNav} aria-label={copy.exploreTitle}>
       {!compact && <p className={styles.exploreLabel}>{copy.exploreTitle}</p>}
       {chatNavigation.map(([href, Icon]) => {
@@ -186,6 +187,7 @@ function History({ conversations, activeId, compact = false, onSelect, onNew, ac
         </Link>;
       })}
     </nav>}
+    {mobileNavigation && newChatButton}
     </div>
   </>;
 }
@@ -253,6 +255,18 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const userMessageFlightTimer = useRef<number | null>(null);
   const sourceFromQuery = useRef<GuidedSource | null>(null);
   const mobileMenu = useMobileChatMenu(publicAskAi && !TEST_SITE, root, "left", isMobileChatLayout);
+  useLayoutEffect(() => {
+    if (!publicAskAi || !mobileLayout || !mobileMenu.active) return;
+    const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!theme) return;
+    const previous = theme.content;
+    const surface = getComputedStyle(document.documentElement).getPropertyValue("--chat-menu-surface").trim();
+    theme.content = surface;
+    return () => {
+      // Do not overwrite a different route's theme during navigation.
+      if (theme.content === surface) theme.content = previous;
+    };
+  }, [publicAskAi, mobileLayout, mobileMenu.active]);
   const { viewport: history, content: messageList, followBottom, followIfPinned, showLatest } = useChatScroll(activeId, mobileMenu.active);
   const drawer = useRef<HTMLDialogElement>(null);
   const drawerCloseTimer = useRef<number | null>(null);
@@ -1245,9 +1259,9 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       <div className={styles.drawerInner}>
         <div className={`${styles.sidebarTop} ${styles.mobileDrawerTop}`}>
           <span dir="ltr">BlueMind AI</span>
-          <button className={styles.iconControl} type="button" aria-label={copy.closeSidebar} title={copy.closeSidebar} onClick={closeDrawer}><X size={20} aria-hidden="true" /></button>
+          <button className={styles.iconControl} type="button" aria-label={copy.closeSidebar} title={copy.closeSidebar} onClick={closeDrawer}><X size={24} strokeWidth={2} aria-hidden="true" /></button>
         </div>
-        <History {...historyProps} />
+        <History {...historyProps} mobileNavigation />
       </div>
     </div>}
     {!TEST_SITE && !publicAskAi && <dialog id="ai-chat-history" ref={drawer} className={styles.drawer} aria-label={copy.chatSidebar} data-open={drawerOpen ? "true" : "false"} data-closing={drawerClosing ? "true" : "false"} onClose={() => { setDrawerOpen(false); setDrawerClosing(false); }} onCancel={event => {

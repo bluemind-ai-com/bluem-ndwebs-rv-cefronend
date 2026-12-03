@@ -85,7 +85,10 @@ for (const stop of [false, true]) test(`early send waits for history identity an
   else await expect(page.getByText(chatCopy.en.errors.stopped, { exact: true })).toBeVisible();
   expect(sends).toBe(stop ? 0 : 1);
   await page.getByRole("button", { name: chatCopy.en.openSidebar, exact: true }).click();
-  await expect(page.locator('#ai-chat-history [class*="historyItem"]')).toHaveCount(4);
+  await expect(page.locator('#ai-chat-history [class*="historyItem"]')).toHaveCount(0);
+  await page.setViewportSize({ width: 1024, height: 844 });
+  await expect(page.locator('#ai-chat-sidebar')).toBeVisible();
+  await expect(page.locator('#ai-chat-sidebar [class*="historyItem"]')).toHaveCount(4);
 });
 
 test("all rich text descendants retain a readable chat-owned palette", async ({ page }) => {
