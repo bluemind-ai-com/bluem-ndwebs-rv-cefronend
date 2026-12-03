@@ -24,6 +24,9 @@
   --text-readable: clamp(0.95rem, 0.9rem + 0.2vw, 1.05rem);
   --text-small-readable: clamp(0.86rem, 0.82rem + 0.16vw, 0.95rem);
   --security-ambient-gradient: #ffffff;
+  --page-top-color: #ffffff;
+  --ai-top-color: #d9ecfb;
+  --ai-top-wash: linear-gradient(180deg, var(--ai-top-color) 0%, #edf6fd 45%, #ffffff 100%);
   --site-bottom-ambient-gradient: linear-gradient(
     0deg,
     #174a87 0%,
@@ -42,11 +45,13 @@ html {
   font-family: var(--font-body-family);
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
-  background-color: #174a87;
+  background-color: var(--page-top-color);
 }
 
-/* Continue the footer color on the browser canvas without extra scroll height. */
-html:has(.ai-ambient) { background-color: #336095; }
+/* Route-owned surfaces are present in server HTML and change with navigation.
+ * Do not use the footer's blue as the canvas color above white pages. */
+html:has(.blue-top-ambient) { --page-top-color: #174a87; }
+html:has(.ai-ambient) { --page-top-color: var(--ai-top-color); }
 
 body {
   --font-body-family: "Playfair Display", Georgia, "Times New Roman", serif;
@@ -205,13 +210,12 @@ body [data-site-menu-page] {
 }
 
 /*
- * The approved blue ambient background is intentionally scoped to the three
+ * The approved blue ambient background is intentionally scoped to the two
  * routes that use it. Keeping it here avoids changing shared page surfaces or
  * the websites rendered inside the template previews.
  */
 .site-ambient-shell:has([data-templates-page="true"])::before,
-.site-ambient-shell:has(main[data-security-page="true"])::before,
-.site-ambient-shell.ai-ambient::before {
+.site-ambient-shell:has(main[data-security-page="true"])::before {
   background: linear-gradient(
     180deg,
     #174a87 0%,
@@ -265,21 +269,12 @@ body .site-ambient-shell.ai-ambient {
 
 body .site-ambient-shell.ai-ambient::before {
   height: min(460px, 44vh);
-  background: linear-gradient(
-    180deg,
-    rgba(23, 74, 135, .88) 0%,
-    rgba(47, 143, 205, .64) 28%,
-    rgba(121, 197, 255, .34) 60%,
-    rgba(255, 255, 255, 0) 100%
-  );
+  background: var(--ai-top-wash);
 }
 
 /* Paint the browser canvas from the active route, including before hydration.
  * Keep the white reading surface and the existing footer glow inside the shell. */
-body:has(.ai-ambient) { background-color: #336095; background-image: none; }
-/* Safari can use body's solid color beyond the document edge. Keep the
- * gradient on the page surface, not on a white browser canvas. */
-body:has(.site-ambient-shell:not(.ai-ambient)) { background-color: #174a87; background-image: none; }
+body:has(.site-ambient-shell) { background-color: var(--page-top-color); background-image: none; }
 .site-ambient-shell:not(.ai-ambient) {
   background-color: #ffffff;
   background-image: var(--site-bottom-ambient-gradient);

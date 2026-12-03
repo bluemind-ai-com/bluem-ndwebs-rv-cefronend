@@ -1,8 +1,8 @@
 import ChatWorkspace from "./chat-workspace";
 import type { Viewport } from "next";
 
-// Match the existing 88%-opaque #174a87 wash composited over white.
-export const viewport: Viewport = { viewportFit: "cover", themeColor: "#336095" };
+// Match the first opaque stop of --ai-top-wash, including before hydration.
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#d9ecfb" };
 
 export const metadata = { title: "BlueMind AI", robots: { index: false, follow: false } };
 export default function AskAiPage() {

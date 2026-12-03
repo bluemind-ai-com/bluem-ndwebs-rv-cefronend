@@ -1,4 +1,7 @@
 import SecurityPage from "./security-page";
+import type { Viewport } from "next";
+
+export const viewport: Viewport = { themeColor: "#174a87" };
 
 export const metadata = {
   title: "Security | BlueMind Web Service",

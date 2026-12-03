@@ -1,6 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import ProjectShowcase from "../../components/home/project-showcase";
 import styles from "../../components/home/home.module.css";
+
+export const viewport: Viewport = { themeColor: "#174a87" };
 
 export const metadata: Metadata = {
   title: "Website Concepts | BlueMind Web Service",
