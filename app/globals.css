@@ -46,7 +46,7 @@ html {
 }
 
 /* Continue the footer color on the browser canvas without extra scroll height. */
-html:has(.ai-ambient) { background-color: #ffffff; }
+html:has(.ai-ambient) { background-color: #336095; }
 
 body {
   --font-body-family: "Playfair Display", Georgia, "Times New Roman", serif;
@@ -272,6 +272,21 @@ body .site-ambient-shell.ai-ambient::before {
     rgba(121, 197, 255, .34) 60%,
     rgba(255, 255, 255, 0) 100%
   );
+}
+
+/* Paint the browser canvas from the active route, including before hydration.
+ * Keep the white reading surface and the existing footer glow inside the shell. */
+body:has(.ai-ambient) { background-color: #336095; background-image: none; }
+body:has(.blue-top-ambient) { background-color: #174a87; }
+.site-ambient-shell.blue-top-ambient {
+  background-color: #ffffff;
+  background-image: var(--site-bottom-ambient-gradient);
+  background-position: bottom;
+  background-repeat: no-repeat;
+  background-size: 100% clamp(360px, 42vw, 620px);
+}
+@media (max-width: 767px) {
+  .blue-top-ambient > header { padding-top: env(safe-area-inset-top); }
 }
 
 body:not([data-locale="ar"]) :where(h1, h2, h3):not([data-no-translate], [data-no-translate] *, [aria-hidden="true"], [aria-hidden="true"] *) {

@@ -16,9 +16,9 @@ test('footer canvas continues blue without a new spacer; chat remains independen
     await page.screenshot({ path: info.outputPath(`footer-${path.replaceAll('/', '') || 'home'}.png`) });
   }
   await page.goto('/ask-ai');
-  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#ffffff');
-  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=auto/);
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(51, 96, 149)');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#336095');
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/);
   await page.goBack();
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(23, 74, 135)');
 });

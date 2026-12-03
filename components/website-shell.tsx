@@ -41,7 +41,7 @@ export default function WebsiteShell({ children }: { children: ReactNode }) {
     <RouteTransition>{children}</RouteTransition>
   </AmbientPageShell>;
 
-  return <AmbientPageShell>
+  return <AmbientPageShell className={pathname === "/security" || pathname === "/templates" ? "blue-top-ambient" : ""}>
     <RouteScrollState />
     <Navigation menuOpen={menuOpen} onMenuOpenChange={setMenuOpenWithPosition} />
     <PageContent><RouteTransition>{children}</RouteTransition></PageContent>
