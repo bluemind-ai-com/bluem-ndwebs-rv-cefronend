@@ -1272,7 +1272,12 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         </> : accountFullScreen ? <>
           <button className={`${styles.iconControl} ${styles.accountMenuButton}`} type="button" aria-label={drawerOpen ? copy.closeSidebar : copy.menu} title={drawerOpen ? copy.closeSidebar : copy.menu} aria-expanded={drawerOpen} aria-controls="ai-chat-history" onClick={drawerOpen ? closeDrawer : openDrawer}><Menu size={21} aria-hidden="true" /></button>
         </> : publicAskAi ? <>
-          <button ref={mobileMenu.trigger} className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} aria-expanded={mobileMenu.expanded} aria-controls="ai-chat-history" onClick={openDrawer}><Menu size={24} aria-hidden="true" /></button>
+          <button ref={mobileMenu.trigger} className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} aria-expanded={mobileMenu.expanded} aria-controls="ai-chat-history" onClick={openDrawer}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+              <path d="M2 9h20" />
+              <path d="M2 15h13" />
+            </svg>
+          </button>
           <span className={styles.mobileBrand} dir="ltr">BlueMind AI</span>
         </> : <>
           <button className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} onClick={openDrawer}><Menu size={22} /></button>

@@ -20,6 +20,11 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [360, 390,
     await expect(trigger).toHaveCSS("width", "48px");
     await expect(trigger).toHaveCSS("height", "48px");
     await expect(trigger).toHaveCSS("border-radius", "999px");
+    await expect(trigger).toHaveCSS("background-color", "rgba(255, 255, 255, 0.4)");
+    await expect(trigger).toHaveCSS("color", "rgb(20, 45, 78)");
+    await expect(trigger.locator("svg path")).toHaveCount(2);
+    await expect(trigger.locator("svg")).toHaveAttribute("stroke-width", "2");
+    await expect(trigger.locator("svg")).toHaveAttribute("stroke-linecap", "round");
     expect((await trigger.boundingBox())!.x).toBeLessThan(24);
     const strokes = await trigger.locator("svg path").evaluateAll(els => els.filter(el => getComputedStyle(el).display !== "none").map(el => {
       const box = el.getBoundingClientRect();
