@@ -3,6 +3,7 @@
 import { Database, FileText, KeyRound, LockKeyhole, Monitor, RefreshCw, ShieldCheck, UserRound, UserRoundCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import HomeScrollReveal from "../../components/home/home-scroll-reveal";
 import { useLocalization } from "../../components/localization-provider";
 import { securityCopy, type SecurityGroupCopy } from "./copy";
 import styles from "./security-page.module.css";
@@ -63,8 +64,9 @@ export default function SecurityPage() {
   const text = securityCopy[locale];
 
   return (
+    <HomeScrollReveal>
     <main className={styles.page} dir={locale === "ar" ? "rtl" : "ltr"} data-no-translate data-security-page="true">
-      <section className={styles.hero} aria-labelledby="security-title">
+      <section className={styles.hero} aria-labelledby="security-title" data-security-entry>
         <div className={styles.heroVisual} aria-hidden="true">
           <Image className={styles.securityLogo} src="/images/security/blue-shield.png" alt="" width={1280} height={1280} priority />
         </div>
@@ -78,16 +80,20 @@ export default function SecurityPage() {
         {text.groups.map((group, index) => (
           <section className={styles.securityGroup} key={index} aria-labelledby={`security-group-${index}`}>
             <div className={group.illustration ? styles.groupMain : styles.reading}>
-              <div className={group.illustration ? styles.groupCopy : undefined}>
+              <div className={group.illustration ? styles.groupCopy : undefined}
+                data-home-reveal-group={`security-copy-${index}`}
+                data-home-reveal={group.illustration ? (locale === "ar" ? "right" : "left") : "up"}>
                 <h2 id={`security-group-${index}`}>{group.title}</h2>
                 {group.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
               </div>
-              {group.illustration && <div className={styles.groupIllustration}><GroupIllustration kind={group.illustration} /></div>}
+              {group.illustration && <div className={styles.groupIllustration}
+                data-home-reveal-group={`security-illustration-${index}`}
+                data-home-reveal={locale === "ar" ? "left" : "right"}><GroupIllustration kind={group.illustration} /></div>}
             </div>
           </section>
         ))}
         <section className={styles.securityGroup} aria-labelledby="security-report">
-          <div className={styles.reading}>
+          <div className={styles.reading} data-home-reveal-group="security-report" data-home-reveal="up">
             <h2 id="security-report">{text.report.title}</h2>
             {text.report.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
             <p><a className={styles.email} href="mailto:contact@bluemindwebservice.com" dir="ltr">contact@bluemindwebservice.com</a></p>
@@ -96,5 +102,6 @@ export default function SecurityPage() {
         </section>
       </div>
     </main>
+    </HomeScrollReveal>
   );
 }

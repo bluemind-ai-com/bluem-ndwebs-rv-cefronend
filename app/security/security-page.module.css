@@ -1,4 +1,5 @@
 .page {
+  --home-reveal-distance: 48px;
   position: relative;
   isolation: isolate;
   min-height: calc(100dvh - 96px);
@@ -44,6 +45,19 @@
   min-height: 0;
   padding: 8px 20px 18px;
   text-align: center;
+}
+
+@keyframes security-first-screen-entry {
+  from { opacity: .25; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero { animation: security-first-screen-entry 1.15s cubic-bezier(.22, 1, .36, 1) backwards; }
+}
+
+@media (max-width: 767px) {
+  .page { --home-reveal-distance: 20px; }
 }
 
 .heroVisual {

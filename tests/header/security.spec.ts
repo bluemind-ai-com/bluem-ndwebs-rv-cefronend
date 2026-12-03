@@ -12,19 +12,25 @@ for (const locale of ["en", "ar", "sv"] as const) {
       page.on("pageerror", error => errors.push(error.message));
       await page.goto("/security");
       const dismissCookies = page.getByRole("button", { name: /^(Reject all|Avvisa alla|رفض الكل)$/ });
-      if (await dismissCookies.isVisible()) await dismissCookies.click();
+      await dismissCookies.click();
       const root = page.locator("[data-security-page]");
       const copy = securityCopy[locale];
       await expect(root).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
       await expect(root.locator("h1")).toHaveText(copy.title);
       await expect(root.locator("h2")).toHaveText([...copy.groups.map(group => group.title), copy.report.title]);
       await expect(root.locator("img")).toHaveCount(1);
-      expect(await root.locator("img").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+      await expect.poll(() => root.locator("img").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
       await expect(root.locator('[class*="diagramGlow"]')).toHaveCount(3);
       for (let index = 0; index < copy.groups.length; index++) {
         const section = root.locator(`section[aria-labelledby="security-group-${index}"]`);
         await section.scrollIntoViewIfNeeded();
         await expect(section.locator("p")).toHaveText(copy.groups[index].paragraphs);
+        // Mobile text and artwork enter independently as each reaches the viewport.
+        for (const entrance of await section.locator("[data-home-reveal]").all()) {
+          await entrance.scrollIntoViewIfNeeded();
+          await expect(entrance).toHaveCSS("opacity", "1");
+          await expect.poll(() => entrance.evaluate(el => el.getAnimations().length)).toBe(0);
+        }
         expect(await section.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       }
       await expect(root).not.toContainText(/Test site|repository|not verified|frontend|backend|نسخة التست|المستودع|kodprojekt|Test-frontend/i);
