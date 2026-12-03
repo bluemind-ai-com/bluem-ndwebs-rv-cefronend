@@ -285,9 +285,6 @@ body:has(.blue-top-ambient) { background-color: #174a87; }
   background-repeat: no-repeat;
   background-size: 100% clamp(360px, 42vw, 620px);
 }
-@media (max-width: 767px) {
-  .blue-top-ambient > header { padding-top: env(safe-area-inset-top); }
-}
 
 body:not([data-locale="ar"]) :where(h1, h2, h3):not([data-no-translate], [data-no-translate] *, [aria-hidden="true"], [aria-hidden="true"] *) {
   font-family: var(--font-body-family) !important;

@@ -199,7 +199,7 @@ export default function Navbar({ activePath = "/", onMenuOpenChange = noop }: Na
       }
     }}>
       <div className={styles.headerInner} data-home-entry="header">
-        <Link className={styles.brand} href="/" aria-label="BlueMind Web Service home" onClick={() => { onMenuOpenChange(false); setLanguageOpen(false); clearDropdownTimer(); setDropdownOpen(false); }}><BrandLockup className={styles.headerBrand} logoClassName={styles.brandLogo} serviceClassName={styles.mobileService} priority solidLogo /></Link>
+        <Link className={styles.brand} href="/" aria-label="BlueMind Web Service home" onClick={() => { onMenuOpenChange(false); setLanguageOpen(false); clearDropdownTimer(); setDropdownOpen(false); }}><BrandLockup className={styles.headerBrand} logoClassName={styles.brandLogo} textClassName={styles.headerBrandText} serviceClassName={styles.mobileService} priority solidLogo /></Link>
         <div className={styles.headerControls}>
           <div className={styles.languageSelector} ref={languageRef} data-no-translate>
             <button ref={languageToggleRef} className={styles.languageButton} type="button" aria-label={`${languageText.selected}${selectedLanguage.nativeName}`} aria-haspopup="menu" aria-controls="header-languages" aria-expanded={languageOpen} onClick={() => { setLanguageOpen((open) => !open); onMenuOpenChange(false); clearDropdownTimer(); setDropdownOpen(false); }} onKeyDown={(event) => {

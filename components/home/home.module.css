@@ -377,8 +377,7 @@
   }
 }
 
-/* The glass surface belongs to the capsule, never the full-width sticky shell. */
-@media (min-width: 768px) {
+/* Share the desktop capsule with phones; leave the sticky shell transparent. */
   .header,
   .header[data-scrolled="true"] {
     position: sticky;
@@ -404,7 +403,6 @@
 
   .desktopDropdown { left: -1px; right: -1px; width: auto; }
   :global(html:has(header[data-scrolled])) { scroll-padding-top: calc(var(--website-header-height, 87px) + 12px); }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .navigationToggle,
@@ -426,5 +424,30 @@
   .languageButton { min-width: 56px; padding-inline: 8px; }
   .dropdownViewport { gap: 8px; }
   .desktopDropdownLink { padding-inline: 0; font-size: 13px; }
+}
+
+@media (max-width: 767px) {
+  .header,
+  .header[data-scrolled="true"] { padding-top: calc(env(safe-area-inset-top) + 8px); }
+  .headerInner {
+    width: calc(100% - 24px);
+    padding: 4px 10px;
+    gap: 8px;
+    overflow: visible;
+  }
+  .brand { min-width: 0; width: fit-content; }
+  .brandLogo { --logo-size: 40px; }
+  .headerBrandText { white-space: nowrap; }
+  .headerBrandText > :first-child { font-size: 17px; letter-spacing: 0; }
+  .brand .mobileService { font-size: 8px; letter-spacing: 0; }
+  .headerControls { gap: 6px; }
+  .languageButton { min-width: 56px; padding-inline: 8px; }
+  .dropdownViewport { max-height: calc(100dvh - var(--website-header-height, 64px) - env(safe-area-inset-bottom) - 16px); }
+}
+@media (max-width: 380px) {
+  .headerInner { padding-inline: 8px; gap: 4px; }
+  .brandLogo { --logo-size: 32px; }
+  .headerBrandText > :first-child { font-size: 16px; }
+  .headerControls { gap: 4px; }
 }
 
