@@ -8,6 +8,7 @@ import { AI_LIMITS, boundedContext, type AiErrorCode } from "../lib/ai/contract"
 import { ChatRequestError, requestReply } from "../lib/ai/client";
 import { AssistantMessage } from "./assistant-message";
 import { useChatScroll } from "./use-chat-scroll";
+import { useMobileChatMenu } from "./use-mobile-chat-menu";
 import type { Feedback } from "./message-actions";
 import { messageCardText, validateMessageCard, type MessageCardContent } from "../lib/ai/message-card";
 import styles from "./chat-workspace.module.css";
@@ -23,7 +24,7 @@ import { messageDirection, mixedText } from "./chat-markdown";
 
 type Message = { id: string; text: string; role: "user" | "assistant"; complete: boolean; stopped?: boolean; feedback?: Feedback; card?: MessageCardContent; attachments?: LocalAttachment[] };
 type GuidedSource = "what-we-build";
-type Conversation = { id: string; title: string; messages: Message[]; backendId?: string; source?: GuidedSource; error?: AiErrorCode; retryMessageId?: string };
+type Conversation = { id: string; title: string; messages: Message[]; backendId?: string; source?: GuidedSource; error?: AiErrorCode; retryMessageId?: string; stopped?: boolean };
 type RunningReply = {
   conversationId: string; controller: AbortController; assistantId: string; replaced?: Message;
   timeout?: number; thinkingTimer?: number; networkDone: boolean; visible: string;
@@ -246,7 +247,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const userMessageFlightFrame = useRef<number | null>(null);
   const userMessageFlightTimer = useRef<number | null>(null);
   const sourceFromQuery = useRef<GuidedSource | null>(null);
-  const { viewport: history, content: messageList, followBottom, showLatest } = useChatScroll(activeId);
+  const mobileMenu = useMobileChatMenu(publicAskAi && !TEST_SITE, root);
+  const { viewport: history, content: messageList, followBottom, showLatest } = useChatScroll(activeId, mobileMenu.active);
   const drawer = useRef<HTMLDialogElement>(null);
   const drawerCloseTimer = useRef<number | null>(null);
   const attachmentArea = useRef<HTMLDivElement>(null);
@@ -619,6 +621,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   }
 
   function openDrawer() {
+    if (publicAskAi) { mobileMenu.open(); return; }
     clearDrawerCloseTimer();
     setDrawerClosing(false);
     if (drawer.current && !drawer.current.open) {
@@ -630,6 +633,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   }
 
   function closeDrawer() {
+    if (publicAskAi) { mobileMenu.close(); return; }
     clearDrawerCloseTimer();
     if (!accountFullScreen) {
       drawer.current?.close();
@@ -862,7 +866,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   useLayoutEffect(() => {
     if (!input.current) return;
     input.current.style.height = "0px";
-    input.current.style.height = `${Math.min(input.current.scrollHeight, 180)}px`;
+    input.current.style.height = `${Math.min(input.current.scrollHeight, parseFloat(getComputedStyle(input.current).maxHeight) || 180)}px`;
     keepWelcomeComposerVisible();
   }, [draft, keepWelcomeComposerVisible]);
 
@@ -942,7 +946,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     setAnimatedId(null);
     setThinkingReply(null);
     setConversations(current => current.map(conversation => conversation.id === running.conversationId
-      ? freezeReply(conversation, running) : conversation));
+      ? { ...freezeReply(conversation, running), stopped: true } : conversation));
   }
 
   async function reply(id: string, conversationMessages: Message[], replaced?: Message, source?: GuidedSource) {
@@ -959,7 +963,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       }
     }, THINKING_MIN_MS);
     running.timeout = window.setTimeout(() => running.controller.abort(), 65000);
-    setConversations(current => current.map(conversation => conversation.id === id ? { ...conversation, error: undefined, retryMessageId: undefined } : conversation));
+    setConversations(current => current.map(conversation => conversation.id === id ? { ...conversation, error: undefined, retryMessageId: undefined, stopped: false } : conversation));
     try {
       const turns = conversationMessages.filter(message => message.complete || (message.stopped && message.text.trim())).map(message => ({ id: message.id, role: message.role,
         content: message.card ? [message.text, messageCardText(message.card)].filter(Boolean).join("\n\n") : message.text,
@@ -1184,7 +1188,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     "--user-message-flight-dy": `${userMessageFlight.fromY - userMessageFlight.targetY - userMessageFlight.height / 2}px`,
   } as CSSProperties : undefined;
 
-  return <div ref={root} className={`${styles.chat} ${embedded ? styles.embedded : ""} ${account ? styles.account : ""} ${accountFullScreen ? styles.accountFullScreen : ""}`} data-embedded={embedded || undefined} data-account={account || undefined} data-account-fullscreen={accountFullScreen || undefined} data-ambient-page={ambientPage || undefined} data-public-chat={publicAskAi || undefined} data-collapsed={collapsed} data-ui-ready={uiReady} data-welcome={!hideWelcome} data-test-site={TEST_SITE || undefined} data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
+  return <div ref={root} className={`${styles.chat} ${embedded ? styles.embedded : ""} ${account ? styles.account : ""} ${accountFullScreen ? styles.accountFullScreen : ""}`} data-embedded={embedded || undefined} data-account={account || undefined} data-account-fullscreen={accountFullScreen || undefined} data-ambient-page={ambientPage || undefined} data-public-chat={publicAskAi || undefined} data-mobile-menu={mobileMenu.phase} data-collapsed={collapsed} data-ui-ready={uiReady} data-welcome={!hideWelcome} data-test-site={TEST_SITE || undefined} data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
     {!TEST_SITE && <aside id="ai-chat-sidebar" className={styles.sidebar} aria-label={copy.chatSidebar}>
       <div className={styles.sidebarTop}>
         <span className={styles.sidebarTitle}>BlueMind AI</span>
@@ -1196,7 +1200,16 @@ export default function ChatWorkspace({ available, embedded = false, account = f
           <History {...historyProps} compact={collapsed} />
     </aside>}
 
-    {!TEST_SITE && <dialog id="ai-chat-history" ref={drawer} className={styles.drawer} aria-label={copy.chatSidebar} data-open={drawerOpen ? "true" : "false"} data-closing={drawerClosing ? "true" : "false"} onClose={() => { setDrawerOpen(false); setDrawerClosing(false); }} onCancel={event => {
+    {!TEST_SITE && publicAskAi && <div id="ai-chat-history" ref={mobileMenu.menu} className={`${styles.drawer} ${styles.mobileDrawer}`} role="dialog" aria-modal={mobileMenu.expanded || undefined} aria-label={copy.chatSidebar} aria-hidden={!mobileMenu.expanded} inert={!mobileMenu.expanded}>
+      <div className={styles.drawerInner}>
+        <div className={`${styles.sidebarTop} ${styles.mobileDrawerTop}`}>
+          <span dir="ltr">BlueMind AI</span>
+          <button className={styles.iconControl} type="button" aria-label={copy.closeSidebar} title={copy.closeSidebar} onClick={closeDrawer}><X size={20} aria-hidden="true" /></button>
+        </div>
+        <History {...historyProps} />
+      </div>
+    </div>}
+    {!TEST_SITE && !publicAskAi && <dialog id="ai-chat-history" ref={drawer} className={styles.drawer} aria-label={copy.chatSidebar} data-open={drawerOpen ? "true" : "false"} data-closing={drawerClosing ? "true" : "false"} onClose={() => { setDrawerOpen(false); setDrawerClosing(false); }} onCancel={event => {
       if (accountFullScreen) {
         event.preventDefault();
         closeDrawer();
@@ -1220,14 +1233,15 @@ export default function ChatWorkspace({ available, embedded = false, account = f
       </div>
     </dialog>}
 
-    <main className={styles.main} data-chat-main={ambientPage ? "true" : undefined}>
+    <div ref={mobileMenu.panel} className={styles.chatPanel} onTransitionEnd={mobileMenu.transitionEnd}>
+    <main className={styles.main} data-chat-main={ambientPage ? "true" : undefined} inert={mobileMenu.active} aria-hidden={mobileMenu.active || undefined}>
       <div className={styles.topbar}>
         {TEST_SITE ? <>
           <button className={`${styles.iconControl} ${accountFullScreen ? styles.accountMenuButton : styles.mobileMenu}`} type="button" aria-label={siteMenuOpen ? copy.closeSidebar : copy.menu} title={siteMenuOpen ? copy.closeSidebar : copy.menu} aria-expanded={siteMenuOpen} aria-controls="site-navigation-panel" onClick={() => setSiteMenuOpen(open => !open)}><Menu size={21} aria-hidden="true" /></button>
         </> : accountFullScreen ? <>
           <button className={`${styles.iconControl} ${styles.accountMenuButton}`} type="button" aria-label={drawerOpen ? copy.closeSidebar : copy.menu} title={drawerOpen ? copy.closeSidebar : copy.menu} aria-expanded={drawerOpen} aria-controls="ai-chat-history" onClick={drawerOpen ? closeDrawer : openDrawer}><Menu size={21} aria-hidden="true" /></button>
         </> : publicAskAi ? <>
-          <button className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} aria-expanded={drawerOpen} aria-controls="ai-chat-history" onClick={openDrawer}><Menu size={22} aria-hidden="true" /></button>
+          <button ref={mobileMenu.trigger} className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} aria-expanded={mobileMenu.expanded} aria-controls="ai-chat-history" onClick={openDrawer}><Menu size={22} aria-hidden="true" /></button>
           {hideWelcome && <span className={styles.mobileBrand} dir="ltr">BlueMind AI</span>}
         </> : <>
           <button className={`${styles.iconControl} ${styles.mobileMenu}`} type="button" aria-label={copy.openSidebar} title={copy.openSidebar} onClick={openDrawer}><Menu size={22} /></button>
@@ -1261,6 +1275,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
               feedback={message.feedback} generating={pendingId !== null}
               onFeedback={onFeedback} onRegenerate={onRegenerate} onSaveCard={onSaveCard} />
               : renderUserMessage(message))}
+            {active?.stopped && <p className={styles.fileStatus} role="status">{copy.errors.stopped}</p>}
             {active?.error && <div className={styles.replyError} role="alert"><p>{copy.errors[active.error]}</p><button type="button" onClick={retry} disabled={pending}>{copy.retry}</button></div>}
           </div>
         </div>
@@ -1300,7 +1315,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
             onFocus={keepWelcomeComposerVisible}
             maxLength={AI_LIMITS.messageChars}
             onChange={event => { if (voiceStatus !== "idle") { voiceBase.current = event.target.value; voiceSegmentsRef.current = []; setVoiceSegments([]); voiceLastDraft.current = event.target.value; } setVoiceError(""); setComposerError(""); setDraft(event.target.value); }} onKeyDown={event => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
+              const touchComposer = publicAskAi && matchMedia("(max-width: 767px), (hover: none) and (pointer: coarse)").matches;
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229 && !touchComposer) { event.preventDefault(); void send(); }
             }} />
           </div>
           <button className={styles.voiceControl} data-listening={voiceStatus === "recording" || undefined} type="button" disabled={voiceStatus === "finalizing"} aria-label={voiceStatus === "recording" ? copy.stopDictation : voiceCanResume ? (copy.resumeDictation || copy.startDictation) : copy.startDictation} title={voiceStatus === "recording" ? copy.stopDictation : voiceCanResume ? (copy.resumeDictation || copy.startDictation) : copy.startDictation} aria-pressed={voiceStatus === "recording"} onClick={toggleDictation}>
@@ -1327,6 +1343,8 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         {!TEST_SITE && !publicAskAi && <p className={styles.status} role="status">{available ? copy.availableStatus : copy.unavailableStatus}</p>}
       </div>
     </main>
+    {publicAskAi && <button className={styles.menuScrim} type="button" tabIndex={-1} aria-label={copy.closeSidebar} aria-hidden={!mobileMenu.active} disabled={!mobileMenu.active} {...mobileMenu.scrimProps} />}
+    </div>
     {TEST_SITE && <SiteMenuOverlay open={siteMenuOpen} onClose={closeSiteMenu} currentPath={accountFullScreen ? "/blue-mind-ai" : "/ask-ai"} titleOverride="BlueMind AI" side={locale === "ar" ? "right" : "left"} />}
     {viewing && <ImageViewer file={viewing} onClose={() => setViewing(null)} />}
   </div>;

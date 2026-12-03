@@ -71,7 +71,9 @@ for (const width of [320, 375, 768, 1440]) test(`attachments, viewer and follow-
   await page.screenshot({ path: info.outputPath("viewer.png") });
   await page.keyboard.press("Escape");
   await expect(viewer).toHaveCount(0);
-  await input.fill("What about their colors?"); await input.press("Enter"); await done(page, 2);
+  await input.fill("What about their colors?");
+  await page.getByRole("button", { name: "Send message", exact: true }).click();
+  await done(page, 2);
   expect(requests[1].messages[0].attachments).toEqual(requests[0].messages[0].attachments);
   await page.screenshot({ path: info.outputPath("conversation.png") });
   if (width < 768) await page.getByRole("button", { name: "Open sidebar", exact: true }).click();

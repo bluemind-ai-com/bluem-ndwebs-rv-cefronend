@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "@fontsource-variable/inter/wght.css";
 import "./fonts.css";
@@ -19,6 +19,13 @@ export const metadata: Metadata = {
   ...(isTestBuild ? { robots: { index: false, follow: false } } : {}),
   icons: faviconMetadata.icons,
   manifest: faviconMetadata.manifest,
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#174a87",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

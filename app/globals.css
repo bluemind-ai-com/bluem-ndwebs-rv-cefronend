@@ -42,7 +42,11 @@ html {
   font-family: var(--font-body-family);
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
+  background-color: #174a87;
 }
+
+/* Continue the footer color on the browser canvas without extra scroll height. */
+html:has(.ai-ambient) { background-color: #ffffff; }
 
 body {
   --font-body-family: "Playfair Display", Georgia, "Times New Roman", serif;

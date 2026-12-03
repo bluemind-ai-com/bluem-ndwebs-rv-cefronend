@@ -78,6 +78,12 @@
 .main { display: grid; grid-template-rows: 68px minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; }
 .topbar { display: flex; justify-content: flex-end; align-items: center; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px 16px; }
 .mobileBrand { display: none; }
+.chatPanel { display: contents; }
+.chat[data-public-chat="true"] .input { max-height: 180px; }
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .chat[data-public-chat="true"] .input { max-height: 154px; }
+}
+.mobileDrawer, .menuScrim { display: none; }
 .chat .mobileMenu { display: none; margin-right: auto; }
 .content { position: relative; min-height: 0; overflow: hidden; }
 .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; opacity: 1; transition: opacity 220ms ease, transform 220ms ease, visibility 0s linear 0s; }
@@ -405,6 +411,28 @@
 .chat .markdown hr { margin-block: 20px; border: 0; border-top: 1px solid #d5dfea; }
 .chat[data-ambient-page="true"][data-welcome="false"] { background: linear-gradient(180deg, #f1f7fc, #fff 45%); }
 .chat[data-ui-ready="false"] :is(.sidebar, .main) { visibility: hidden; }
+@media (max-width: 767px) {
+  .chat[data-public-chat="true"] { --chat-menu-width: 80vw; --chat-menu-progress: 0; background: #f7f8fa; isolation: isolate; overflow: clip; }
+  .chat[data-public-chat="true"] .mobileDrawer { display: block; position: absolute; inset: 0 auto 0 0; z-index: 0; width: var(--chat-menu-width); height: 100%; visibility: hidden; overflow: hidden; }
+  .chat[data-public-chat="true"]:not([data-mobile-menu="closed"]) .mobileDrawer { visibility: visible; }
+  .mobileDrawer .drawerInner { padding-inline: max(12px, env(safe-area-inset-left)) 12px; }
+  .mobileDrawer .mobileDrawerTop { flex: 0 0 auto; justify-content: space-between; gap: 8px; margin-bottom: 12px; direction: ltr; }
+  .mobileDrawerTop > span { color: #142d4e; font-size: 17px; font-weight: 650; }
+  .mobileDrawer .exploreItem { min-height: 44px; }
+  .chat[data-public-chat="true"] .chatPanel { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: clip; background: #fff; transform: translateX(calc(var(--chat-menu-width) * var(--chat-menu-progress))); border-radius: calc(32px * var(--chat-menu-progress)) 0 0 calc(32px * var(--chat-menu-progress)); transition: transform 320ms cubic-bezier(.22, .72, .22, 1), border-radius 320ms cubic-bezier(.22, .72, .22, 1); }
+  .chat[data-public-chat="true"] .chatPanel > .main { height: 100%; width: 100%; }
+  .chat[data-public-chat="true"][data-welcome="true"] .chatPanel { background: linear-gradient(180deg, rgba(23, 74, 135, .88) 0%, rgba(47, 143, 205, .64) 28%, rgba(121, 197, 255, .34) 60%, rgba(255, 255, 255, 0) 100%) 0 0 / 100% min(460px, 44vh) no-repeat, #fff; }
+  .chat[data-public-chat="true"][data-welcome="false"] .chatPanel { background: linear-gradient(180deg, #f1f7fc, #fff 45%); }
+  .chat[data-public-chat="true"] .menuScrim { display: block; position: absolute; inset: 0; z-index: 240; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: #142d4e; opacity: calc(.2 * var(--chat-menu-progress)); transform: none !important; box-shadow: none; transition: opacity 320ms cubic-bezier(.22, .72, .22, 1); touch-action: pan-y pinch-zoom; cursor: pointer; }
+  .chat[data-public-chat="true"][data-mobile-menu="closed"] .menuScrim { pointer-events: none; visibility: hidden; }
+  .chat[data-public-chat="true"] .menuScrim { border-radius: 0 !important; background-color: #142d4e !important; filter: none !important; }
+  .chat[data-public-chat="true"] .chatPanel[data-dragging="true"], .chat[data-public-chat="true"] .chatPanel[data-dragging="true"] .menuScrim { transition: none; }
+  .chat[data-public-chat="true"] .main[inert] { pointer-events: none; }
+  .chat[data-public-chat="true"][data-welcome] .main[inert], .chat[data-public-chat="true"] .main[inert] .messageScroll { overflow-y: hidden; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .chat[data-public-chat="true"] .chatPanel, .chat[data-public-chat="true"] .menuScrim { transition: none; }
+}
 /* Keep the public welcome content together; spare height belongs outside the group. */
 .chat[data-public-chat="true"][data-welcome="true"] .main { display: flex; flex-direction: column; overflow-y: auto; }
 .chat[data-public-chat="true"][data-welcome="true"] .topbar { flex: 0 0 68px; }

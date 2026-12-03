@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-export function useChatScroll(conversationId: string | null) {
+export function useChatScroll(conversationId: string | null, suspended = false) {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef<() => void>(() => {});
+  const paused = useRef(suspended);
+  useLayoutEffect(() => { paused.current = suspended; }, [suspended]);
   const [showLatest, setShowLatest] = useState(false);
   const followBottom = useCallback(() => follow.current(), []);
 
@@ -21,6 +23,7 @@ export function useChatScroll(conversationId: string | null) {
     const updateButton = () => setShowLatest(!pinned && element.scrollHeight - element.clientHeight - element.scrollTop > 72);
     const stop = () => { pinned = false; updateButton(); };
     const schedule = () => {
+      if (paused.current) return;
       if (!pinned) { updateButton(); return; }
       setShowLatest(false);
       const bottom = Math.max(0, element.scrollHeight - element.clientHeight);
