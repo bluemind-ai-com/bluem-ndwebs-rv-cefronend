@@ -28,7 +28,7 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [307, 375,
     await setup(page, locale);
     const heading = page.getByRole("heading", { name: "BlueMind AI", exact: true });
     const description = page.locator('[class*="empty"] > p').first();
-    const chips = page.locator('[class*="suggestions"] button');
+    const chips = page.locator('[class*="suggestions"] button:visible');
     const form = page.locator("form");
     await expect(chips).toHaveCount(3);
     for (const height of [900, 600, 370]) {
@@ -39,7 +39,7 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [307, 375,
         const [copy, first] = await Promise.all([description.boundingBox(), chips.first().boundingBox()]);
         return first!.y - (copy!.y + copy!.height);
       }).toBeLessThan(42);
-      await expect.poll(async () => {
+      if (width >= 768) await expect.poll(async () => {
         return page.locator('[class*="composerArea"]').evaluate(el => {
           const suggestions = [...el.querySelectorAll('[class*="suggestions"] button')];
           return el.querySelector("form")!.getBoundingClientRect().top - Math.max(...suggestions.map(button => button.getBoundingClientRect().bottom));
@@ -52,8 +52,13 @@ for (const locale of ["en", "sv", "ar"] as const) for (const width of [307, 375,
         expect(boxes[2].y).toBeGreaterThan(boxes[1].bottom);
       } else expect(await chips.evaluateAll(els => Math.max(...els.map(el => (el as HTMLElement).offsetTop)) - Math.min(...els.map(el => (el as HTMLElement).offsetTop)))).toBe(0);
       const f = await form.boundingBox();
-      expect(f!.y - Math.max(...boxes.map(box => box.bottom))).toBeGreaterThanOrEqual(10);
-      expect(f!.y - Math.max(...boxes.map(box => box.bottom))).toBeLessThan(30);
+      if (width >= 768) {
+        expect(f!.y - Math.max(...boxes.map(box => box.bottom))).toBeGreaterThanOrEqual(10);
+        expect(f!.y - Math.max(...boxes.map(box => box.bottom))).toBeLessThan(30);
+      } else {
+        expect(Math.abs(height - f!.y - f!.height - 8)).toBeLessThan(2);
+        expect((await page.locator('[class*="topbar"]').boundingBox())!.y).toBe(0);
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await chips.first().click();
       await expect(page.locator("textarea")).not.toHaveValue("");

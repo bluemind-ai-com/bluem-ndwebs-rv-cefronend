@@ -6,10 +6,12 @@ export function useChatScroll(conversationId: string | null, suspended = false) 
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef<() => void>(() => {});
+  const maintain = useRef<() => void>(() => {});
   const paused = useRef(suspended);
   useLayoutEffect(() => { paused.current = suspended; }, [suspended]);
   const [showLatest, setShowLatest] = useState(false);
   const followBottom = useCallback(() => follow.current(), []);
+  const followIfPinned = useCallback(() => maintain.current(), []);
 
   useEffect(() => {
     const element = viewport.current;
@@ -32,6 +34,7 @@ export function useChatScroll(conversationId: string | null, suspended = false) 
       previous = written;
     };
     follow.current = () => { pinned = true; schedule(); };
+    maintain.current = schedule;
     const wheel = (event: WheelEvent) => { if (event.deltaY < 0) stop(); };
     const touchStart = (event: TouchEvent) => { touchY = event.touches[0]?.clientY ?? 0; };
     const touchMove = (event: TouchEvent) => {
@@ -72,6 +75,7 @@ export function useChatScroll(conversationId: string | null, suspended = false) 
       stop();
       observer.disconnect();
       follow.current = () => {};
+      maintain.current = () => {};
       element.removeEventListener("wheel", wheel);
       element.removeEventListener("touchstart", touchStart);
       element.removeEventListener("touchmove", touchMove);
@@ -83,5 +87,5 @@ export function useChatScroll(conversationId: string | null, suspended = false) 
   }, []);
 
   useLayoutEffect(() => { followBottom(); }, [conversationId, followBottom]);
-  return { viewport, content, followBottom, showLatest };
+  return { viewport, content, followBottom, followIfPinned, showLatest };
 }

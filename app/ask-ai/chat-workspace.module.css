@@ -481,3 +481,23 @@
   .chat:not(.embedded) :is(.voiceControl, .primarySend) { width: 44px; height: 44px; margin-bottom: 0; }
   .chat .actionButtons button { width: 44px; height: 44px; flex-basis: 44px; }
 }
+
+.mobileSuggestions { display: none; }
+
+/* Only the conversation viewport contracts for the phone keyboard. The topbar
+   and composer remain separate grid rows, including on the welcome screen. */
+@media (max-width: 767px) {
+  .chat[data-public-chat="true"][data-welcome] .main { display: grid; grid-template-rows: 60px minmax(0, 1fr) auto; overflow: hidden; }
+  .chat[data-public-chat="true"] .topbar { padding-block: 8px; }
+  .chat[data-public-chat="true"][data-welcome] .content { min-height: 0; margin: 0; padding: 0; overflow: hidden; }
+  .chat[data-public-chat="true"][data-welcome="true"] .empty { position: absolute; inset: 0; justify-content: flex-start; padding: 32px 16px 20px; overflow-y: auto; overscroll-behavior: contain; }
+  .chat[data-public-chat="true"] .mobileSuggestions { display: block; width: 100%; max-width: 440px; margin-top: 20px; }
+  .chat[data-public-chat="true"] .composerArea .suggestionReveal { display: none; }
+  .chat[data-public-chat="true"][data-welcome] .composerArea { display: block; align-self: stretch; width: 100%; max-width: none; margin: 0; padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .chat[data-public-chat="true"][data-keyboard="true"] .composerArea { padding-bottom: 8px; }
+  .chat[data-public-chat="true"] .composer { gap: 6px; padding: 8px 10px; }
+  .chat[data-public-chat="true"] .input { max-height: clamp(44px, calc(var(--chat-height, 100dvh) - 196px), 154px); font-size: 16px; }
+  .chat[data-public-chat="true"] .composer[data-expanded="false"] { grid-template-rows: 44px; }
+  .chat[data-public-chat="true"] .composer[data-expanded="false"] .inputShell { grid-column: 2; grid-row: 1; }
+  .chat[data-public-chat="true"] .composer[data-expanded="false"] :is(.attachmentArea, .voiceControl, .primarySend) { grid-row: 1; }
+}
