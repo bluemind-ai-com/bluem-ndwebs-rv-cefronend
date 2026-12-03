@@ -9,6 +9,7 @@ import { ChatRequestError, requestReply } from "../lib/ai/client";
 import { AssistantMessage } from "./assistant-message";
 import { useChatScroll } from "./use-chat-scroll";
 import { useMobileChatMenu } from "./use-mobile-chat-menu";
+import { isMobileChatLayout } from "./mobile-chat-layout";
 import type { Feedback } from "./message-actions";
 import { messageCardText, validateMessageCard, type MessageCardContent } from "../lib/ai/message-card";
 import styles from "./chat-workspace.module.css";
@@ -203,6 +204,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const [draftReady, setDraftReady] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [uiReady, setUiReady] = useState(false);
+  const [mobileLayout, setMobileLayout] = useState(false);
   const [restoring, setRestoring] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [historyError, setHistoryError] = useState(false);
@@ -250,7 +252,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const userMessageFlightFrame = useRef<number | null>(null);
   const userMessageFlightTimer = useRef<number | null>(null);
   const sourceFromQuery = useRef<GuidedSource | null>(null);
-  const mobileMenu = useMobileChatMenu(publicAskAi && !TEST_SITE, root);
+  const mobileMenu = useMobileChatMenu(publicAskAi && !TEST_SITE, root, "left", isMobileChatLayout);
   const { viewport: history, content: messageList, followBottom, followIfPinned, showLatest } = useChatScroll(activeId, mobileMenu.active);
   const drawer = useRef<HTMLDialogElement>(null);
   const drawerCloseTimer = useRef<number | null>(null);
@@ -262,8 +264,14 @@ export default function ChatWorkspace({ available, embedded = false, account = f
 
   useLayoutEffect(() => {
     try { setCollapsed(localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true"); } catch { /* Optional display preference. */ }
+    const updateLayout = () => setMobileLayout(publicAskAi && isMobileChatLayout());
+    updateLayout();
     setUiReady(true);
-  }, []);
+    window.addEventListener("resize", updateLayout);
+    const pointer = matchMedia("(pointer: coarse)");
+    pointer.addEventListener("change", updateLayout);
+    return () => { window.removeEventListener("resize", updateLayout); pointer.removeEventListener("change", updateLayout); };
+  }, [publicAskAi]);
 
   function toggleSidebar() {
     const next = !collapsed;
@@ -714,7 +722,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   useLayoutEffect(() => {
     const flight = userMessageFlight;
     if (!flight || flight.phase !== "pending") return;
-    if (publicAskAi && matchMedia("(max-width: 767px)").matches) followIfPinned();
+    if (publicAskAi && isMobileChatLayout()) followIfPinned();
     else followBottom();
     const node = userMessageNodes.current.get(flight.id);
     if (!node) return;
@@ -853,7 +861,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     const resize = () => {
       if (!root.current || viewport.scale !== 1) return;
       const top = account ? Math.max(0, root.current.getBoundingClientRect().top) : 0;
-      const mobile = publicAskAi && matchMedia("(max-width: 767px)").matches;
+      const mobile = publicAskAi && isMobileChatLayout();
       root.current.style.setProperty("--chat-height", `${Math.max(mobile ? 0 : 320, viewport.height - top)}px`);
       if (!account) root.current.style.setProperty("--chat-top", `${viewport.offsetTop}px`);
       root.current.dataset.keyboard = String(mobile && Math.max(innerHeight, document.documentElement.clientHeight) - viewport.height > 120);
@@ -870,7 +878,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   const resizeInput = useCallback(() => {
     if (!input.current) return;
     const scrollTop = input.current.scrollTop;
-    const caretAtEnd = publicAskAi && matchMedia("(max-width: 767px)").matches && document.activeElement === input.current
+    const caretAtEnd = publicAskAi && isMobileChatLayout() && document.activeElement === input.current
       && input.current.selectionStart === input.current.value.length && input.current.selectionEnd === input.current.value.length;
     input.current.style.height = "0px";
     input.current.style.height = `${Math.min(input.current.scrollHeight, parseFloat(getComputedStyle(input.current).maxHeight) || 180)}px`;
@@ -889,11 +897,13 @@ export default function ChatWorkspace({ available, embedded = false, account = f
   }, [publicAskAi, resizeInput]);
 
   useEffect(() => {
-    const media = matchMedia("(min-width: 768px)");
-    const closeOnDesktop = () => { if (media.matches && !accountFullScreen) closeDrawer(); };
-    media.addEventListener("change", closeOnDesktop);
-    return () => media.removeEventListener("change", closeOnDesktop);
-  }, [accountFullScreen]);
+    const closeOnDesktop = () => {
+      const mobile = publicAskAi ? isMobileChatLayout() : innerWidth < 768;
+      if (!mobile && !accountFullScreen) closeDrawer();
+    };
+    window.addEventListener("resize", closeOnDesktop);
+    return () => window.removeEventListener("resize", closeOnDesktop);
+  }, [accountFullScreen, publicAskAi]);
 
   useEffect(() => {
     if (!attachmentsOpen) return;
@@ -1101,7 +1111,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     const origin = files.length
       ? (draftAttachmentPreview.current?.querySelector("img")?.getBoundingClientRect() ?? composer.current?.getBoundingClientRect() ?? null)
       : (input.current || composer.current)?.getBoundingClientRect() ?? null;
-    const mobileComposer = publicAskAi && matchMedia("(max-width: 767px)").matches;
+    const mobileComposer = publicAskAi && isMobileChatLayout();
     const keepInputFocus = document.activeElement === input.current;
     if (mobileComposer) followIfPinned();
     else followBottom();
@@ -1219,7 +1229,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
     "--user-message-flight-dy": `${userMessageFlight.fromY - userMessageFlight.targetY - userMessageFlight.height / 2}px`,
   } as CSSProperties : undefined;
 
-  return <div ref={root} className={`${styles.chat} ${embedded ? styles.embedded : ""} ${account ? styles.account : ""} ${accountFullScreen ? styles.accountFullScreen : ""}`} data-embedded={embedded || undefined} data-account={account || undefined} data-account-fullscreen={accountFullScreen || undefined} data-ambient-page={ambientPage || undefined} data-public-chat={publicAskAi || undefined} data-mobile-menu={mobileMenu.phase} data-collapsed={collapsed} data-ui-ready={uiReady} data-welcome={!hideWelcome} data-test-site={TEST_SITE || undefined} data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
+  return <div ref={root} className={`${styles.chat} ${embedded ? styles.embedded : ""} ${account ? styles.account : ""} ${accountFullScreen ? styles.accountFullScreen : ""}`} data-embedded={embedded || undefined} data-account={account || undefined} data-account-fullscreen={accountFullScreen || undefined} data-ambient-page={ambientPage || undefined} data-public-chat={publicAskAi || undefined} data-mobile-layout={mobileLayout || undefined} data-mobile-menu={mobileMenu.phase} data-collapsed={collapsed} data-ui-ready={uiReady} data-welcome={!hideWelcome} data-test-site={TEST_SITE || undefined} data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
     {!TEST_SITE && <aside id="ai-chat-sidebar" className={styles.sidebar} aria-label={copy.chatSidebar}>
       <div className={styles.sidebarTop}>
         <span className={styles.sidebarTitle}>BlueMind AI</span>
@@ -1321,7 +1331,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
           </div>
         </div>
         {hasMessages && showLatest && !restoring && <button className={styles.latestButton} type="button" aria-label={ui.latest} title={ui.latest} onMouseDown={event => {
-          if (publicAskAi && matchMedia("(max-width: 767px)").matches && document.activeElement === input.current) event.preventDefault();
+          if (publicAskAi && isMobileChatLayout() && document.activeElement === input.current) event.preventDefault();
         }} onClick={followBottom}><ArrowDown size={20} aria-hidden="true" /></button>}
       </div>
 
@@ -1340,7 +1350,7 @@ export default function ChatWorkspace({ available, embedded = false, account = f
         <div className={styles.composerWrap}>
         {files.length > 0 && <div ref={draftAttachmentPreview} className={styles.attachmentTray} data-draft-preview="true"><AttachmentList files={files} onRemove={id => setFiles(current => current.filter(file => file.id !== id))} onOpen={setViewing} /></div>}
         <form ref={composer} className={styles.composer} data-expanded={composerFocused || Boolean(draft) || files.length > 0 || voiceStatus !== "idle"} data-voice-status={voiceStatus !== "idle" ? voiceStatus : undefined} onMouseDownCapture={event => {
-          if (publicAskAi && matchMedia("(max-width: 767px)").matches && document.activeElement === input.current && (event.target as Element).closest("button")) event.preventDefault();
+          if (publicAskAi && isMobileChatLayout() && document.activeElement === input.current && (event.target as Element).closest("button")) event.preventDefault();
         }} onSubmit={event => { event.preventDefault(); void send(); }}>
           <input ref={imagePicker} type="file" accept={imageAccept} multiple hidden aria-label={copy.addImage} onChange={event => { void selectFiles(event.target.files); event.target.value = ""; }} />
           <input ref={documentPicker} type="file" accept={documentAccept} multiple hidden aria-label={copy.addFile} onChange={event => { void selectFiles(event.target.files); event.target.value = ""; }} />

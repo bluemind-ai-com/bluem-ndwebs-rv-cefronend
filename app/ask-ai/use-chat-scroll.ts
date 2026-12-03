@@ -8,7 +8,11 @@ export function useChatScroll(conversationId: string | null, suspended = false) 
   const follow = useRef<() => void>(() => {});
   const maintain = useRef<() => void>(() => {});
   const paused = useRef(suspended);
-  useLayoutEffect(() => { paused.current = suspended; }, [suspended]);
+  useLayoutEffect(() => {
+    paused.current = suspended;
+    // A reply may finish behind the menu without another resize after closing.
+    if (!suspended) maintain.current();
+  }, [suspended]);
   const [showLatest, setShowLatest] = useState(false);
   const followBottom = useCallback(() => follow.current(), []);
   const followIfPinned = useCallback(() => maintain.current(), []);

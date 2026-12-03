@@ -4,8 +4,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 
 type Phase = "closed" | "opening" | "open" | "dragging" | "closing";
 type Gesture = { id: number; x: number; y: number; start: number; lastX: number; lastTime: number; velocity: number; locked: boolean };
+const narrowViewport = () => matchMedia("(max-width: 767px)").matches;
 
-export function useMobileChatMenu(enabled: boolean, root: RefObject<HTMLDivElement | null>, side: "left" | "right" = "left") {
+export function useMobileChatMenu(enabled: boolean, root: RefObject<HTMLDivElement | null>, side: "left" | "right" = "left", isMobileLayout = narrowViewport) {
   const direction = side === "right" ? -1 : 1;
   const [phase, setPhase] = useState<Phase>("closed");
   const currentPhase = useRef<Phase>("closed");
@@ -54,10 +55,10 @@ export function useMobileChatMenu(enabled: boolean, root: RefObject<HTMLDivEleme
     }
   }, [progress, changePhase, writeProgress, finishClose]);
   const open = useCallback(() => {
-    if (!enabled || !matchMedia("(max-width: 767px)").matches) return;
+    if (!enabled || !isMobileLayout()) return;
     suppressClick.current = false;
     settle(true);
-  }, [enabled, settle]);
+  }, [enabled, settle, isMobileLayout]);
   const close = useCallback(() => {
     if (currentPhase.current !== "closed") settle(false);
   }, [settle]);
@@ -101,7 +102,7 @@ export function useMobileChatMenu(enabled: boolean, root: RefObject<HTMLDivEleme
     if (!enabled) return;
     let width = innerWidth;
     const resize = () => {
-      if (innerWidth >= 768) finishClose(false);
+      if (!isMobileLayout()) finishClose(false);
       else if (innerWidth !== width && gesture.current) settle(true);
       width = innerWidth;
     };
@@ -114,7 +115,7 @@ export function useMobileChatMenu(enabled: boolean, root: RefObject<HTMLDivEleme
     window.addEventListener("resize", resize);
     motion.addEventListener("change", reduce);
     return () => { window.removeEventListener("resize", resize); motion.removeEventListener("change", reduce); };
-  }, [enabled, finishClose, settle, writeProgress, changePhase]);
+  }, [enabled, finishClose, settle, writeProgress, changePhase, isMobileLayout]);
 
   function pointerDown(event: PointerEvent<HTMLButtonElement>) {
     if (!expanded || !event.isPrimary || event.button !== 0 || event.clientX < 24) return;
