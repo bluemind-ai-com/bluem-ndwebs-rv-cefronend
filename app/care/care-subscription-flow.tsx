@@ -21,6 +21,7 @@ import { carePlans, priceFor, type Billing, type PlanName } from "./care-data";
 import CareFaq from "./care-faq";
 import BillingToggle from "./billing-toggle";
 import styles from "./care.module.css";
+import CheckoutDialog from "../../components/checkout-dialog";
 
 type CareStep = "verify" | "code" | "review" | "processing" | "success" | "error";
 type ManageStep = "email" | "code" | "list";
@@ -321,7 +322,7 @@ function choosePlanLabel(plan: DisplayCarePlan, locale: Locale) {
   return `Choose ${shortName}`;
 }
 
-export default function CareSubscriptionFlow() {
+export default function CareSubscriptionFlow({ preview = false }: { preview?: boolean }) {
   const { locale, translate } = useLocalization();
   const [plans, setPlans] = useState<DisplayCarePlan[]>([]);
   const [plansLoading, setPlansLoading] = useState(true);
@@ -354,49 +355,14 @@ export default function CareSubscriptionFlow() {
   const modalRef = useRef<HTMLElement | null>(null);
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
   const busyActionRef = useRef<BusyAction>(null);
+  const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (previewTimer.current) clearTimeout(previewTimer.current); }, []);
   busyActionRef.current = busyAction;
 
   useEffect(() => setInteractive(true), []);
 
   useEffect(() => {
-    if (!modal) return;
-    const previousActive = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const focusTimer = window.setTimeout(() => {
-      const first = modalRef.current?.querySelector<HTMLElement>("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex='0']");
-      first?.focus();
-    }, 0);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busyActionRef.current) {
-        event.preventDefault();
-        setModal(null);
-        return;
-      }
-      if (event.key !== "Tab" || !modalRef.current) return;
-      const focusable = Array.from(modalRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex='0']"));
-      if (!focusable.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.clearTimeout(focusTimer);
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-      if (lastTriggerRef.current?.isConnected) lastTriggerRef.current.focus();
-      else previousActive?.focus();
-    };
-  }, [modal]);
-
-  useEffect(() => {
+    if (preview) { setPlans(carePlans.map(item => ({ ...item, features: [...item.features] }))); setPlansLoading(false); return; }
     let active = true;
     void getCarePlans().then(result => {
       if (!active) return;
@@ -417,6 +383,7 @@ export default function CareSubscriptionFlow() {
   }, []);
 
   useEffect(() => {
+    if (preview) return;
     const params = new URLSearchParams(window.location.search);
     const order = params.get("order");
     const email = params.get("email");
@@ -457,12 +424,13 @@ export default function CareSubscriptionFlow() {
       attempts += 1;
       const result = await getCareCheckoutStatus(returnSessionId);
       if (cancelled) return;
-      if (result.success && result.subscription) {
+      if (result.success && result.status === "confirmed" && result.subscription?.status === "active") {
         setReturnStatus(result.subscription);
         setStep("success");
         return;
       }
       if (attempts < 12) timeout = window.setTimeout(pollCareStatus, 2500);
+      else { setMessage("Payment confirmation is still pending. Please contact support before trying another payment."); setStep("error"); }
     }
     void pollCareStatus();
     return () => {
@@ -508,6 +476,7 @@ export default function CareSubscriptionFlow() {
   }
 
   async function sendCareCode() {
+    if (preview) { setStep("code"); setMessage("Preview: enter any six digits. No email was sent."); return; }
     if (busyAction) return;
     const email = orderEmail.trim().toLowerCase();
     if (!/^#?\d{3,}$/.test(orderNumber.trim())) {
@@ -537,6 +506,7 @@ export default function CareSubscriptionFlow() {
   }
 
   async function verifyCareCode() {
+    if (preview) { setStep("review"); setMessage(""); return; }
     if (busyAction) return;
     setBusyAction("verify-care-code");
     setMessage(locale === "ar" ? "جارٍ التحقق من البريد الإلكتروني..." : locale === "sv" ? "Verifierar e-post..." : "Verifying email...");
@@ -557,7 +527,14 @@ export default function CareSubscriptionFlow() {
   }
 
   async function startCareCheckout() {
-    if (busyAction) return;
+    if (preview) {
+      if (previewTimer.current) return;
+      setStep("processing");
+      previewTimer.current = setTimeout(() => { previewTimer.current = null; setStep("success"); }, 900);
+      return;
+    }
+    if (busyActionRef.current) return;
+    busyActionRef.current = "checkout";
     setBusyAction("checkout");
     setStep("processing");
     setMessage(locale === "ar" ? "جارٍ فتح Stripe Checkout الآمن..." : locale === "sv" ? "Öppnar säker Stripe Checkout..." : "Opening secure Stripe Checkout...");
@@ -578,6 +555,7 @@ export default function CareSubscriptionFlow() {
       }
       window.location.assign(result.checkout.checkoutUrl);
     } finally {
+      busyActionRef.current = null;
       setBusyAction(null);
     }
   }
@@ -681,15 +659,18 @@ export default function CareSubscriptionFlow() {
 
     <CareFaq />
 
-    <div className={styles.manageEntry}>
+    {!preview && <div className={styles.manageEntry}>
       <button type="button" className={styles.inlineButton} onClick={event => openManageModal(event.currentTarget)}>{careText(locale, "manageLink")}</button>
-    </div>
+    </div>}
 
-    {modal && <div className={styles.modalBackdrop} role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !busyAction) closeModal(); }}>
-      <section ref={modalRef} className={styles.careModal} role="dialog" aria-modal="true" aria-labelledby="care-modal-title" data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
+    {modal && <CheckoutDialog labelledBy="care-modal-title" step={step} onClose={closeModal}>
+      <section ref={modalRef} className={styles.careModal} data-no-translate dir={locale === "ar" ? "rtl" : "ltr"}>
         <button type="button" className={styles.modalClose} onClick={closeModal} disabled={Boolean(busyAction)} aria-label={careText(locale, "close")}><span aria-hidden="true">&times;</span></button>
 
         {modal === "subscribe" && <>
+          {preview && <p className={styles.demoNotice}>PREVIEW ONLY - no subscription or charge is created.</p>}
+          {preview && step === "success" && <div className={styles.careState}><SuccessMark /><h3>Subscription preview complete</h3><p>No subscription was activated and no payment was taken.</p></div>}
+          {(step === "code" || step === "review") && <button type="button" className={styles.inlineButton} disabled={Boolean(busyAction)} onClick={() => setStep("verify")}>{locale === "ar" ? "رجوع" : locale === "sv" ? "Tillbaka" : "Back"}</button>}
           <p className={styles.modalEyebrow}>{careText(locale, "subscription")}</p>
           <h2 id="care-modal-title">{step === "success" ? careText(locale, "activated") : careText(locale, "subscribeTitle")}</h2>
           {step !== "success" && <div className={styles.modalSummary}><strong>{selectedPlan.name}</strong><span>{testMode ? "5 SEK Sandbox Test" : selectedPriceLabel}</span></div>}
@@ -750,6 +731,6 @@ export default function CareSubscriptionFlow() {
           {message && <p className={message.toLowerCase().includes("error") || message.toLowerCase().includes("could not") || message.toLowerCase().includes("تعذر") ? styles.careVerifyError : styles.careVerifySuccess}>{message}</p>}
         </>}
       </section>
-    </div>}
+    </CheckoutDialog>}
   </>;
 }

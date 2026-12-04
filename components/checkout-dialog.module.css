@@ -1,0 +1,13 @@
+.viewport {
+  position: fixed; inset: var(--checkout-top, 0px) 0 auto; width: 100%; max-width: none;
+  height: var(--checkout-height, 100dvh); max-height: none; margin: 0; border: 0;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  box-sizing: border-box; background: transparent; overflow: hidden;
+}
+.viewport[open] { display: grid; place-items: center; }
+.viewport::backdrop { background: rgb(9 14 24 / 38%); backdrop-filter: blur(6px); }
+.viewport > :first-child { max-height: 100%; width: min(840px, 100%); min-height: 0; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; animation: appear 180ms ease-out; }
+.viewport :is(input, textarea, select) { font-size: 16px; scroll-margin-block: 70px 20px; }
+.viewport :is(button, a):focus-visible { outline: 2px solid #326da8; outline-offset: 3px; }
+@keyframes appear { from { opacity: .4; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .viewport > :first-child { animation: none; } }

@@ -9,6 +9,7 @@ import { createStripeCheckout, sendEmailVerificationCode, verifyEmailVerificatio
 import { useLocalization } from "../../components/localization-provider";
 import { packages } from "./quote-data";
 import styles from "./quote.module.css";
+import CheckoutDialog from "../../components/checkout-dialog";
 
 type Package = (typeof packages)[number];
 type FixedPackage = Package & { checkoutId: string; price: string };
@@ -31,6 +32,7 @@ type ProjectDetails = {
 type PurchaseCheckoutProps = {
   selectedPackage: FixedPackage | null;
   onClose: () => void;
+  preview?: boolean;
 };
 
 const methodLabels: Record<PaymentMethod, string> = {
@@ -122,7 +124,7 @@ function SuccessMark() {
   );
 }
 
-export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheckoutProps) {
+export default function PurchaseFlow({ selectedPackage, onClose, preview = false }: PurchaseCheckoutProps) {
   const { locale } = useLocalization();
   const [step, setStep] = useState<Step>("review");
   const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>("full");
@@ -132,6 +134,8 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
   const [processingText, setProcessingText] = useState("Processing payment...");
   const [projectDetails, setProjectDetails] = useState<ProjectDetails>({ projectName: "", business: "", websiteType: "", pages: "", style: "", domain: "", logo: "", notes: "", selectedFeatures: [] });
   const [customerEmail, setCustomerEmail] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [phone, setPhone] = useState("");
   const [emailSent, setEmailSent] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [checkoutAttemptId, setCheckoutAttemptId] = useState(createCheckoutAttemptId);
@@ -144,6 +148,9 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
   const [careBilling, setCareBilling] = useState<Billing>("Monthly");
   const [carePlan, setCarePlan] = useState<PlanName | "">("");
   const closeRef = useRef<HTMLButtonElement>(null);
+  const submitting = useRef(false);
+  const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (previewTimer.current) clearTimeout(previewTimer.current); }, []);
 
   const totalOre = useMemo(() => parseSekOre(selectedPackage?.price ?? ""), [selectedPackage]);
   const demoOrderNumber = useMemo(() => selectedPackage ? temporaryOrderNumber(selectedPackage.checkoutId) : "#512", [selectedPackage]);
@@ -163,6 +170,10 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
     setProcessingText("Processing payment...");
     setProjectDetails({ projectName: "", business: "", websiteType: "", pages: "", style: "", domain: "", logo: "", notes: "", selectedFeatures: [] });
     setCustomerEmail("");
+    setCustomerName("");
+    setPhone("");
+    submitting.current = false;
+    if (previewTimer.current) clearTimeout(previewTimer.current);
     setEmailSent(false);
     setEmailVerified(false);
     setCheckoutAttemptId(createCheckoutAttemptId());
@@ -176,20 +187,6 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
     setCarePlan("");
     window.setTimeout(() => closeRef.current?.focus(), 0);
   }, [selectedPackage]);
-
-  useEffect(() => {
-    if (!selectedPackage) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKeyDown);
-    const original = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = original;
-    };
-  }, [onClose, selectedPackage]);
 
   useEffect(() => {
     if (!emailSent || emailVerified || resendSeconds <= 0) return;
@@ -216,6 +213,7 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
   }
 
   async function sendCode() {
+    if (preview) { setEmailSent(true); setResendSeconds(0); return; }
     const email = customerEmail.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setCodeError("Please enter a valid email address.");
@@ -240,6 +238,7 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
   }
 
   async function verifyCode() {
+    if (preview) { setEmailVerified(true); setStep("choice"); return; }
     setVerifyingCode(true);
     setCodeError("");
     const result = await verifyEmailVerificationCode({ email: customerEmail.trim().toLowerCase(), checkoutAttemptId, code });
@@ -256,19 +255,16 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
   }
 
   function simulatePayment(fail = false, nextStep: Step = "success") {
+    if (!preview || submitting.current) return;
+    submitting.current = true;
     setStep("processing");
-    setProcessingText("Processing payment...");
-    window.setTimeout(() => {
-      if (fail) {
-        setStep("error");
-        return;
-      }
-      setProcessingText(nextStep === "care" ? "Activating BlueMind Care..." : "Preparing your order...");
-      window.setTimeout(() => setStep(nextStep), 1300);
-    }, 1500);
+    setProcessingText("Preview: simulating payment...");
+    previewTimer.current = setTimeout(() => { submitting.current = false; setStep(fail ? "error" : nextStep); }, 900);
   }
 
   async function startStripeCheckout() {
+    if (preview) { simulatePayment(); return; }
+    if (submitting.current) return;
     if (!selectedPackage) return;
     if (!emailVerified || !emailVerificationToken) {
       setCodeError("Please verify your email before continuing to payment.");
@@ -282,11 +278,15 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
       setCheckoutError(methodState.note);
       return;
     }
+    submitting.current = true;
+    setStep("processing");
     const result = await createStripeCheckout({
       packageId: selectedPackage.checkoutId,
       paymentOption: paymentPlan,
       paymentMethod: methodState.apiMethod,
-      customerName: projectDetails.projectName || customerEmail,
+      customerName: customerName.trim(),
+      companyName: projectDetails.projectName,
+      phone: phone.trim(),
       verifiedEmail: customerEmail,
       checkoutAttemptId,
       emailVerificationToken,
@@ -312,6 +312,7 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
     });
 
     if (!result.success) {
+      submitting.current = false;
       setCheckoutError(result.error);
       setStep("error");
       return;
@@ -329,13 +330,13 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
   );
 
   return (
-    <div className={styles.checkoutBackdrop} role="presentation" onMouseDown={event => {
-      if (event.target === event.currentTarget && (step === "review" || step === "details" || step === "email")) onClose();
-    }}>
-      <div className={styles.checkoutModal} role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+    <CheckoutDialog labelledBy="checkout-title" step={step} onClose={onClose}>
+      <div className={styles.checkoutModal}>
         <button ref={closeRef} type="button" className={styles.checkoutClose} aria-label="Close checkout" onClick={onClose}>X</button>
         <Progress step={step} />
+        {preview && <p className={styles.demoNotice} role="status">PREVIEW ONLY - no emails, orders, subscriptions or charges.</p>}
         <div className={styles.checkoutStep} data-step={step}>
+          {(["details", "email", "choice", "method"] as Step[]).includes(step) && <button type="button" className={styles.checkoutGhost} onClick={() => setStep(({ details: "review", email: "details", choice: "email", method: "choice" } as Partial<Record<Step, Step>>)[step]!)}>Back</button>}
           {step === "review" && (
             <>
               <p className={styles.checkoutEyebrow}>Review package</p>
@@ -357,6 +358,8 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
               <h2 id="checkout-title">Tell us about your project</h2>
               <p className={styles.checkoutLead}>Share the essentials now. We will refine everything with you after your order is created.</p>
               <div className={styles.detailsFields}>
+                <label>Your name<input autoComplete="name" required value={customerName} onChange={event => setCustomerName(event.target.value)} /></label>
+                <label>Phone (optional)<input type="tel" autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} /></label>
                 <label>Project / Business Name<input value={projectDetails.projectName} onChange={event => updateDetail("projectName", event.target.value)} /></label>
                 <label>What does your business do?<textarea rows={3} value={projectDetails.business} onChange={event => updateDetail("business", event.target.value)} /></label>
                 <div className={styles.detailGrid}>
@@ -372,7 +375,7 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
                   <label>Do you already have a domain?<select value={projectDetails.domain} onChange={event => updateDetail("domain", event.target.value)}><option value="">Select</option><option>Yes</option><option>No</option><option>Not sure</option></select></label>
                   <label>Do you already have a logo?<select value={projectDetails.logo} onChange={event => updateDetail("logo", event.target.value)}><option value="">Select</option><option>Yes</option><option>No</option><option>Need help</option></select></label>
                 </div>
-                <label>Tell us about your project<textarea rows={6} value={projectDetails.notes} onChange={event => updateDetail("notes", event.target.value)} /></label>
+                <label>Tell us about your project<textarea required rows={6} value={projectDetails.notes} onChange={event => updateDetail("notes", event.target.value)} /></label>
               </div>
               <button type="submit" className={styles.checkoutPrimary}>Continue to Email Verification</button>
             </form>
@@ -384,6 +387,7 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
               <h2 id="checkout-title">Verify your order email</h2>
               <p className={styles.checkoutLead}>This verified email will be linked to your order, payment confirmation, project summary, and future BlueMind Care validation.</p>
               <div className={styles.emailVerify}>
+                {codeError && !emailSent && <p role="alert" className={styles.verifyError}>{codeError}</p>}
                 <label>Email Address<input type="email" value={customerEmail} onChange={event => { setCustomerEmail(event.target.value); setCodeError(""); setEmailSent(false); setEmailVerified(false); setEmailVerificationToken(""); setCode(""); setResendSeconds(0); }} required /></label>
                 <button type="button" className={styles.checkoutPrimary} onClick={sendCode} disabled={sendingCode || (emailSent && resendSeconds > 0)}>{sendingCode ? "Sending..." : emailSent ? "Send verification code again" : "Send verification code"}</button>
                 {emailSent && (
@@ -417,17 +421,18 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
 
           {step === "method" && (
             <>
-              <p className={styles.checkoutEyebrow}>Stripe Sandbox Checkout</p>
+              <p className={styles.checkoutEyebrow}>{preview ? "Payment preview" : "Secure Stripe Checkout"}</p>
               <h2 id="checkout-title">Choose payment method</h2>
-              <p className={styles.demoNotice}>You will continue to secure Stripe Checkout in test mode. BlueMind never receives or stores card numbers or CVC.</p>
+              <p className={styles.demoNotice}>{preview ? "This demonstration never opens Stripe or takes payment." : "You will continue to secure Stripe Checkout. Enter payment details there, never in this form."}</p>
               <div className={styles.methodGrid}>{(Object.keys(methodLabels) as PaymentMethod[]).map(method => {
                 const methodState = resolveFrontendPaymentMethod(method);
                 return <button key={method} type="button" data-method={method} data-selected={paymentMethod === method} data-unavailable={!methodState.supported || undefined} onClick={() => { setPaymentMethod(method); setCheckoutError(""); }}><PaymentBrand method={method} /><span>{methodLabels[method]}</span>{!methodState.supported && <small>Unavailable</small>}</button>;
               })}</div>
-              <div className={styles.walletDemo}>{selectedMethodState.note}</div>
+              <div className={styles.walletDemo}>{preview ? "Demonstration only. Do not enter real payment details." : selectedMethodState.supported ? "Payment is completed on Stripe. Available methods depend on your device and account eligibility." : "This payment method is not currently available. Please choose a supported method."}</div>
               {checkoutError && <p className={styles.verifyError}>{checkoutError}</p>}
               {paymentSummary}
               <div className={styles.checkoutActions}>
+                {preview && <button type="button" className={styles.checkoutGhost} onClick={() => simulatePayment(true)}>Preview failure</button>}
                 <button type="button" className={styles.checkoutPrimary} disabled={!selectedMethodState.supported} onClick={startStripeCheckout}>{paymentPlan === "full" ? `Pay ${formatSekOre(payNowOre)}` : `Pay ${formatSekOre(payNowOre)} now`}</button>
               </div>
             </>
@@ -467,9 +472,9 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
             <div className={styles.successState}>
               <SuccessMark />
               <h2 id="checkout-title">Thank you.</h2>
-              <p>We received your order details.</p>
+              <p>Preview complete. No order was submitted.</p>
               <div className={styles.orderNumber}><span>Order</span><strong>{demoOrderNumber}</strong></div>
-              <p>Our team will contact you shortly to begin your project.</p>
+              <p>No payment was taken and no subscription was activated.</p>
               {carePlan && selectedCarePlan ? <p className={styles.demoNotice}>BlueMind Care selected: {selectedCarePlan.name} · {careBilling}.</p> : null}
               <p className={styles.demoNotice}>{paymentPlan === "deposit_25" ? "25% paid. Remaining balance due according to the agreed delivery terms." : paymentPlan === "deposit_50" ? "50% paid. Remaining balance due according to the agreed delivery terms." : "Paid in full."}</p>
               <button type="button" className={styles.checkoutPrimary} onClick={onClose}>Done</button>
@@ -479,6 +484,6 @@ export default function PurchaseFlow({ selectedPackage, onClose }: PurchaseCheck
           {step === "error" && <div className={styles.errorState}><span aria-hidden="true">!</span><h2 id="checkout-title">Payment couldn&apos;t be completed.</h2><p>{checkoutError || "Please check your payment details and try again."}</p><button type="button" className={styles.checkoutPrimary} onClick={() => setStep("method")}>Try Again</button></div>}
         </div>
       </div>
-    </div>
+    </CheckoutDialog>
   );
 }

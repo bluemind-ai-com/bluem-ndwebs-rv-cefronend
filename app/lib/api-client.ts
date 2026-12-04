@@ -107,6 +107,7 @@ export async function createStripeCheckout(payload: StripeCheckoutPayload): Prom
   try {
     const response = await fetch(`${API_BASE_URL}/api/payments/stripe/checkout`, {
       method: "POST",
+      signal: AbortSignal.timeout(30000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
@@ -267,6 +268,7 @@ export async function createCareStripeCheckout(payload: CareCheckoutPayload): Pr
   try {
     const response = await fetch(`${API_BASE_URL}/api/care/stripe/checkout`, {
       method: "POST",
+      signal: AbortSignal.timeout(30000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });

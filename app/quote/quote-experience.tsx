@@ -9,6 +9,7 @@ import { localizeQuotePackage, getQuoteCopy } from "./quote-copy";
 import { packages, quoteNotes, type QuotePackage } from "./quote-data";
 import PurchaseFlow from "./purchase-flow";
 import styles from "./quote.module.css";
+import CheckoutDialog from "../../components/checkout-dialog";
 
 type FixedPackage = QuotePackage;
 const buttonClass = `${buttonStyles.ctaButton} ${buttonStyles.primaryCta} ${styles.button}`;
@@ -167,8 +168,8 @@ export default function QuoteExperience() {
       </aside>
       <PurchaseFlow selectedPackage={checkoutPackage} onClose={() => setCheckoutPackage(null)} />
       {returnSessionId && (
-        <div className={styles.checkoutBackdrop} role="presentation">
-          <div className={styles.checkoutModal} role="dialog" aria-modal="true" aria-labelledby="stripe-return-title">
+        <CheckoutDialog labelledBy="stripe-return-title" onClose={() => setReturnSessionId("")}>
+          <div className={styles.checkoutModal}>
             <button type="button" className={styles.checkoutClose} aria-label="Close checkout status" onClick={() => setReturnSessionId("")}>X</button>
             <div className={styles.checkoutStep}>
               {checkoutStatus?.success && checkoutStatus.order ? (
@@ -210,7 +211,7 @@ export default function QuoteExperience() {
               )}
             </div>
           </div>
-        </div>
+        </CheckoutDialog>
       )}
     </>
   );

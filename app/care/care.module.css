@@ -115,7 +115,7 @@
 .careModal { position: relative; width: min(760px, 100%); max-height: min(84vh, 820px); overflow-y: auto; padding: 30px; border: 1px solid #dfe4eb; border-radius: 16px; background: #fff; box-shadow: 0 30px 90px rgb(13 20 32 / 22%); }
 .careModal { animation: careModalIn 220ms cubic-bezier(.22, .75, .22, 1) both; }
 .careModal h2 { margin: 0 38px 18px 0; color: var(--bluemind-text); font-size: clamp(23px, 3vw, 30px); font-weight: 500; line-height: 1.25; letter-spacing: -.7px; }
-.modalClose { position: absolute; top: 18px; right: 18px; display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid #dfe4eb; border-radius: 999px; background: #fff; color: var(--bluemind-text); cursor: pointer; font: inherit; font-size: 23px; line-height: 1; }
+.modalClose { position: sticky; top: 0; z-index: 3; margin: 0 0 -44px auto; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #dfe4eb; border-radius: 999px; background: #fff; color: var(--bluemind-text); cursor: pointer; font: inherit; font-size: 23px; line-height: 1; }
 .modalClose:focus-visible { outline: 2px solid var(--bluemind-blue); outline-offset: 3px; }
 .modalEyebrow { width: fit-content; margin: 0 0 12px; padding: 6px 9px; border: 1px solid #dfe4eb; border-radius: 999px; color: var(--bluemind-text); font-size: 10px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; }
 .modalSummary { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 22px; padding: 16px; border: 1px solid #dfe4eb; border-radius: 14px; background: #fafbfc; }
@@ -169,7 +169,7 @@
   .billingOption > span { padding-inline: 14px; gap: 8px; }
   .faq { margin-top: 40px; padding-top: 26px; }
   .formSection { padding: 24px 20px; margin-top: 36px; }
-  .modalBackdrop { padding: 12px; align-items: end; }
+  .modalBackdrop { padding: 12px; align-items: center; }
   .careModal { max-height: 92vh; padding: 24px 18px; border-radius: 14px; }
   .selection span { display: block; margin-left: 0; margin-top: 3px; }
   .formSection form > .button { max-width: 100%; padding-inline: 20px; font-size: 15px; }
