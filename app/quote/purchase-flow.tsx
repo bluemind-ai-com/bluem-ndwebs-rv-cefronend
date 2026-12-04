@@ -99,7 +99,7 @@ function createCheckoutAttemptId() {
 
 function temporaryOrderNumber(packageId: string) {
   const seed = Array.from(packageId).reduce((total, char) => total + char.charCodeAt(0), 0);
-  return `#${512 + (seed % 81)}`;
+  return `PREVIEW-${512 + (seed % 81)}`;
 }
 
 function Progress({ step }: { step: Step }) {
@@ -445,8 +445,8 @@ export default function PurchaseFlow({ selectedPackage, onClose, preview = false
               <SuccessMark />
               <h2 id="checkout-title">Demo checkout preview complete</h2>
               <p>No real payment was processed and no real order was created.</p>
-              <div className={styles.orderNumber}><span>Your Order Number</span><strong>{demoOrderNumber}</strong></div>
-              <p className={styles.demoNotice}>Keep this number for support. No live order was created.</p>
+              <div className={styles.orderNumber}><span>Preview reference</span><strong className={styles.previewReference}>{demoOrderNumber}</strong></div>
+              <p className={styles.demoNotice}>This is not a real order number.</p>
               <div className={styles.emailPreview}><span>Demo email preview for:</span><strong>{customerEmail}</strong><small>The backend will send a real confirmation only after Stripe confirms an actual payment through a verified webhook.</small></div>
               <section className={styles.careUpsell} aria-labelledby="care-upsell-title">
                 <h3 id="care-upsell-title">Keep your website running smoothly with BlueMind Care.</h3>
@@ -473,10 +473,10 @@ export default function PurchaseFlow({ selectedPackage, onClose, preview = false
               <SuccessMark />
               <h2 id="checkout-title">Thank you.</h2>
               <p>Preview complete. No order was submitted.</p>
-              <div className={styles.orderNumber}><span>Order</span><strong>{demoOrderNumber}</strong></div>
+              <div className={styles.orderNumber}><span>Preview reference</span><strong className={styles.previewReference}>{demoOrderNumber}</strong></div>
               <p>No payment was taken and no subscription was activated.</p>
               {carePlan && selectedCarePlan ? <p className={styles.demoNotice}>BlueMind Care selected: {selectedCarePlan.name} · {careBilling}.</p> : null}
-              <p className={styles.demoNotice}>{paymentPlan === "deposit_25" ? "25% paid. Remaining balance due according to the agreed delivery terms." : paymentPlan === "deposit_50" ? "50% paid. Remaining balance due according to the agreed delivery terms." : "Paid in full."}</p>
+              <p className={styles.demoNotice}>Preview payment selection: {formatSekOre(payNowOre)}. No funds were charged.</p>
               <button type="button" className={styles.checkoutPrimary} onClick={onClose}>Done</button>
             </div>
           )}

@@ -70,6 +70,8 @@ test("isolated preview completes order and subscription without API mutations", 
   await page.getByRole("button",{name:"Try Again",exact:true}).click();
   await page.getByRole("button",{name:"Pay 7,000 SEK",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Demo checkout preview complete"})).toBeVisible();
+  await expect.poll(() => page.locator("dialog svg circle").evaluate(el=>getComputedStyle(el).strokeDashoffset)).toBe("0px");
+  expect(await page.locator("dialog > div").evaluate(el=>el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.screenshot({path:"test-results/checkout/preview-order-success.png"});
   await page.getByRole("button",{name:"Close checkout",exact:true}).click();
   await page.getByRole("button",{name:"Choose Essential",exact:true}).click();
@@ -80,6 +82,7 @@ test("isolated preview completes order and subscription without API mutations", 
   await page.getByRole("button",{name:"Verify Email",exact:true}).click();
   await page.getByRole("button",{name:"Continue to Stripe Checkout",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Subscription preview complete"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"BlueMind Care activated"})).toHaveCount(0);
   expect(mutations).toEqual([]);
 });
 test("real flow retains details after failure, blocks duplicate submits, and follows backend confirmation", async ({page}) => {

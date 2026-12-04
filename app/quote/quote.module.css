@@ -116,11 +116,16 @@
 @media (prefers-reduced-motion: reduce) { .checkoutSpinner { animation: none; } }
 .successMark { width: 82px; height: 82px; margin-bottom: 20px; overflow: visible; }
 .successMark circle, .successMark path { fill: none; stroke: var(--bluemind-blue); stroke-linecap: round; stroke-linejoin: round; stroke-width: 4; }
-.successMark circle { stroke-dasharray: 214; stroke-dashoffset: 214; }
-.successMark path { stroke-dasharray: 48; stroke-dashoffset: 48; }
+.successMark circle { stroke-dasharray: 214; stroke-dashoffset: 0; animation: checkoutCircle .4s ease-out both; }
+.successMark path { stroke-dasharray: 48; stroke-dashoffset: 0; animation: checkoutTick .25s .25s ease-out both; }
+.checkoutModal > .demoNotice { margin: 20px 24px 0; }
+@keyframes checkoutCircle { from { stroke-dashoffset: 214; } to { stroke-dashoffset: 0; } }
+@keyframes checkoutTick { from { stroke-dashoffset: 48; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .successMark circle, .successMark path { animation: none; } }
 .orderNumber { display: grid; gap: 8px; margin-top: 22px; padding: 18px 30px; border: 1px solid #dfe4eb; border-radius: 16px; background: #fafbfc; }
 .orderNumber span { color: var(--bluemind-text); font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
 .orderNumber strong { font-size: 42px; line-height: 1; letter-spacing: -1.4px; }
+.orderNumber .previewReference { font-size: 24px; letter-spacing: 0; overflow-wrap: anywhere; }
 .emailPreview { display: grid; gap: 7px; width: min(100%, 460px); margin-top: 18px; padding: 16px; border: 1px solid #dfe4eb; border-radius: 16px; background: #fff; text-align: left; }
 .emailPreview span, .emailPreview small { color: var(--bluemind-text); font-size: 12px; line-height: 1.7; }
 .emailPreview strong { color: var(--bluemind-text); font-size: 15px; overflow-wrap: anywhere; }

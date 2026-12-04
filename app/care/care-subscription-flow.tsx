@@ -669,10 +669,10 @@ export default function CareSubscriptionFlow({ preview = false }: { preview?: bo
 
         {modal === "subscribe" && <>
           {preview && <p className={styles.demoNotice}>PREVIEW ONLY - no subscription or charge is created.</p>}
-          {preview && step === "success" && <div className={styles.careState}><SuccessMark /><h3>Subscription preview complete</h3><p>No subscription was activated and no payment was taken.</p></div>}
           {(step === "code" || step === "review") && <button type="button" className={styles.inlineButton} disabled={Boolean(busyAction)} onClick={() => setStep("verify")}>{locale === "ar" ? "رجوع" : locale === "sv" ? "Tillbaka" : "Back"}</button>}
           <p className={styles.modalEyebrow}>{careText(locale, "subscription")}</p>
-          <h2 id="care-modal-title">{step === "success" ? careText(locale, "activated") : careText(locale, "subscribeTitle")}</h2>
+          <h2 id="care-modal-title">{preview && step === "success" ? "Subscription preview complete" : step === "success" ? careText(locale, "activated") : careText(locale, "subscribeTitle")}</h2>
+          {preview && step === "success" && <div className={styles.careState}><SuccessMark /><p>No subscription was activated and no payment was taken.</p></div>}
           {step !== "success" && <div className={styles.modalSummary}><strong>{selectedPlan.name}</strong><span>{testMode ? "5 SEK Sandbox Test" : selectedPriceLabel}</span></div>}
           {step === "verify" && <>
             <p className={styles.formIntro}>{careText(locale, "subscribeIntro")}</p>

@@ -119,6 +119,7 @@
 .modalClose:focus-visible { outline: 2px solid var(--bluemind-blue); outline-offset: 3px; }
 .modalEyebrow { width: fit-content; margin: 0 0 12px; padding: 6px 9px; border: 1px solid #dfe4eb; border-radius: 999px; color: var(--bluemind-text); font-size: 10px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; }
 .careModal > .modalEyebrow { margin-right: 60px; }
+.careModal > .demoNotice { margin-right: 60px; }
 .modalSummary { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 22px; padding: 16px; border: 1px solid #dfe4eb; border-radius: 14px; background: #fafbfc; }
 .modalSummary strong { color: var(--bluemind-text); font-size: 17px; font-weight: 700; }
 .modalSummary span { color: var(--bluemind-text); font-size: 14px; font-weight: 700; text-align: right; }
