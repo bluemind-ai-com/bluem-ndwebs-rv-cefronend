@@ -370,7 +370,7 @@ export default function PurchaseFlow({ selectedPackage, onClose, preview = false
                 <div><span>Delivery</span><strong>{selectedPackage.delivery}</strong></div>
                 <div><span>Responsive</span><strong>Desktop / Tablet / Mobile</strong></div>
               </div>
-              <ul className={styles.checkoutFeatures}>{selectedPackage.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
+              <ul className={styles.checkoutFeatures}>{selectedPackage.features.map(feature => <li key={feature}>{feature}{selectedPackage.assistant?.name === feature && <span className={styles.assistantDescription}>{selectedPackage.assistant.description}</span>}</li>)}</ul>
               <button type="button" className={styles.checkoutPrimary} onClick={() => setStep("details")}>Continue</button>
             </>
           )}

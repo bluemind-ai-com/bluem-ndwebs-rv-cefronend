@@ -138,7 +138,7 @@ export default function QuoteExperience() {
               {item.features.slice(0, item.visibleFeatures).map(feature => (
                 <li key={feature}>
                   <span className={styles.featureDot} aria-hidden="true" />
-                  <span>{feature}</span>
+                  <span>{feature}{item.assistant?.name === feature && <span className={styles.assistantDescription}>{item.assistant.description}</span>}</span>
                 </li>
               ))}
             </ul>

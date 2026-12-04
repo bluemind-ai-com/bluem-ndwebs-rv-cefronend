@@ -12,6 +12,7 @@ export type QuotePackage = {
   priceNote: string;
   delivery: string;
   features: string[];
+  assistant?: { name: string; description: string };
   detailSections: QuoteDetailSection[];
   cta: string;
   recommended?: boolean;
@@ -72,8 +73,12 @@ export const packages: QuotePackage[] = [
       "Customer website and private admin portal",
       "Online booking and Stripe payments",
       "Email confirmations and notifications",
-      "Guided chatbot with predefined answers",
+      "BlueMind AI Assistant",
     ],
+    assistant: {
+      name: "BlueMind AI Assistant",
+      description: "An AI assistant from BlueMind that answers visitors' questions using your business information and helps them through the booking steps.",
+    },
     detailSections: [
       { title: "Customer website", items: [
         "Design tailored to the business identity and responsive on every device.",
@@ -93,13 +98,11 @@ export const packages: QuotePackage[] = [
         "Additional currencies on request, subject to supported and enabled payment currencies.",
         "Email confirmations for booking, payment, reminders, changes and cancellation.",
       ] },
-      { title: "Guided chatbot", items: [
-        "Predefined answers and paths.",
+      { title: "BlueMind AI Assistant", items: [
+        "An AI assistant from BlueMind that answers visitors' questions using your business information and helps them through the booking steps.",
         "Services, prices, opening hours and booking policies.",
         "Guide visitors to the right service or booking page.",
         "Support for the five website languages.",
-        "Answers can be edited from the admin portal.",
-        "This is a chatbot with prepared answers, not a generative AI assistant.",
       ] },
       { title: "Admin website", items: [
         "Protected access and staff permissions.",
@@ -112,7 +115,7 @@ export const packages: QuotePackage[] = [
         "Booking, status and successful-payment statistics.",
         "Track deposits, remaining balances and refund status.",
         "Admin notifications for new bookings.",
-        "Edit booking policies and chatbot answers.",
+        "Manage booking policies and business information used by BlueMind AI Assistant.",
       ] },
       { title: "Delivery", items: [
         "Domain connection and publishing.",
@@ -127,7 +130,7 @@ export const packages: QuotePackage[] = [
         "The number of branches, staff and services is agreed in the project proposal and is not unlimited.",
       ] },
       { title: "Client responsibility", items: ["Provide content, images, prices, translations, booking and cancellation policies, service accounts and manage the business after handover."] },
-      { title: "Not included", items: ["A product store, inventory and shipping; a generative AI assistant; custom POS or accounting integrations. Custom integrations and out-of-scope extensions are quoted separately."] },
+      { title: "Not included", items: ["A product store, inventory and shipping; custom POS or accounting integrations. Custom integrations and out-of-scope extensions are quoted separately."] },
     ],
     cta: "Choose This Plan",
     recommended: true,
