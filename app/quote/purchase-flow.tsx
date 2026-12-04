@@ -10,6 +10,8 @@ import { useLocalization } from "../../components/localization-provider";
 import { packages } from "./quote-data";
 import styles from "./quote.module.css";
 import CheckoutDialog from "../../components/checkout-dialog";
+import BusinessOrderDetails, { emptyBusinessPreferences, type BusinessPreferences } from "./business-order-details";
+import { businessOrderCopy, businessVerificationError } from "./business-order-copy";
 
 type Package = (typeof packages)[number];
 type FixedPackage = Package & { checkoutId: string; price: string };
@@ -102,11 +104,11 @@ function temporaryOrderNumber(packageId: string) {
   return `PREVIEW-${512 + (seed % 81)}`;
 }
 
-function Progress({ step }: { step: Step }) {
+function Progress({ step, labels }: { step: Step; labels?: string[] }) {
   const active = step === "review" ? 0 : step === "details" || step === "email" ? 1 : step === "choice" || step === "method" || step === "processing" || step === "error" ? 2 : 3;
   return (
     <ol className={styles.checkoutProgress} aria-label="Checkout progress">
-      {["Package", "Details", "Payment", "Confirm"].map((label, index) => <li key={label} data-active={index <= active}>{label}</li>)}
+      {(labels || ["Package", "Details", "Payment", "Confirm"]).map((label, index) => <li key={label} data-active={index <= active} data-no-translate={labels ? true : undefined}>{label}</li>)}
     </ol>
   );
 }
@@ -136,6 +138,12 @@ export default function PurchaseFlow({ selectedPackage, onClose, preview = false
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
+  const [businessPreferences, setBusinessPreferences] = useState<BusinessPreferences>(emptyBusinessPreferences);
+  const isBusiness = selectedPackage?.checkoutId === "business-website";
+  const businessStep = isBusiness && (step === "details" || step === "email");
+  const businessCopy = businessOrderCopy[locale];
+  const verificationBusy = useRef(false);
+  const verificationVersion = useRef(0);
   const [emailSent, setEmailSent] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [checkoutAttemptId, setCheckoutAttemptId] = useState(createCheckoutAttemptId);
@@ -161,6 +169,7 @@ export default function PurchaseFlow({ selectedPackage, onClose, preview = false
   const selectedMethodState = resolveFrontendPaymentMethod(paymentMethod);
 
   useEffect(() => {
+    verificationVersion.current += 1;
     if (!selectedPackage) return;
     setStep("review");
     setPaymentPlan("full");
@@ -172,6 +181,8 @@ export default function PurchaseFlow({ selectedPackage, onClose, preview = false
     setCustomerEmail("");
     setCustomerName("");
     setPhone("");
+    setBusinessPreferences(emptyBusinessPreferences);
+    verificationBusy.current = false;
     submitting.current = false;
     if (previewTimer.current) clearTimeout(previewTimer.current);
     setEmailSent(false);
@@ -213,45 +224,57 @@ export default function PurchaseFlow({ selectedPackage, onClose, preview = false
   }
 
   async function sendCode() {
-    if (preview) { setEmailSent(true); setResendSeconds(0); return; }
+    if (isBusiness && emailVerified) { setStep("email"); return; }
+    if (preview) { setEmailSent(true); setResendSeconds(0); if (isBusiness) setStep("email"); return; }
+    if (verificationBusy.current) return;
     const email = customerEmail.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setCodeError("Please enter a valid email address.");
+      setCodeError(isBusiness ? businessCopy.required : "Please enter a valid email address.");
       return;
     }
-    if (emailSent && resendSeconds > 0) return;
+    if (emailSent && resendSeconds > 0) { if (isBusiness) setStep("email"); return; }
+    verificationBusy.current = true;
+    const version = verificationVersion.current;
     setSendingCode(true);
     setEmailVerified(false);
     setEmailVerificationToken("");
     setCode("");
     setCodeError("");
     const result = await sendEmailVerificationCode({ email, checkoutAttemptId, language: locale });
+    if (version !== verificationVersion.current) return;
+    verificationBusy.current = false;
     setSendingCode(false);
     if (!result.success) {
-      setCodeError(result.error);
+      setCodeError(isBusiness ? businessVerificationError(result.error, locale, true) : result.error);
       return;
     }
     setCustomerEmail(result.verification.email);
     setCheckoutAttemptId(result.verification.checkoutAttemptId);
     setEmailSent(true);
     setResendSeconds(result.verification.resendAfterSeconds || 59);
+    if (isBusiness) setStep("email");
   }
 
   async function verifyCode() {
-    if (preview) { setEmailVerified(true); setStep("choice"); return; }
+    if (verificationBusy.current || emailVerified) return;
+    if (preview) { setEmailVerified(true); if (!isBusiness) setStep("choice"); return; }
+    verificationBusy.current = true;
+    const version = verificationVersion.current;
     setVerifyingCode(true);
     setCodeError("");
     const result = await verifyEmailVerificationCode({ email: customerEmail.trim().toLowerCase(), checkoutAttemptId, code });
+    if (version !== verificationVersion.current) return;
+    verificationBusy.current = false;
     setVerifyingCode(false);
     if (!result.success) {
-      setCodeError(result.error);
+      setCodeError(isBusiness ? businessVerificationError(result.error, locale) : result.error);
       return;
     }
     setCustomerEmail(result.verification.email);
     setCheckoutAttemptId(result.verification.checkoutAttemptId);
     setEmailVerificationToken(result.verification.verificationToken);
     setEmailVerified(true);
-    window.setTimeout(() => setStep("choice"), 650);
+    if (!isBusiness) window.setTimeout(() => setStep("choice"), 650);
   }
 
   function simulatePayment(fail = false, nextStep: Step = "success") {
@@ -290,24 +313,24 @@ export default function PurchaseFlow({ selectedPackage, onClose, preview = false
       verifiedEmail: customerEmail,
       checkoutAttemptId,
       emailVerificationToken,
-      projectDescription: [
+      projectDescription: isBusiness ? [`Package: ${selectedPackage.title}`, `Pages: ${[...businessPreferences.pages, ...businessPreferences.otherPages].join(", ") || "To be agreed"}`, businessPreferences.help ? "Help choosing pages requested" : "", `Style: ${businessPreferences.style}; Colors: ${businessPreferences.palette}`, businessPreferences.note].filter(Boolean).join("\n\n") : [
         projectDetails.notes,
         projectDetails.business ? `Business: ${projectDetails.business}` : "",
         projectDetails.websiteType ? `Website type: ${projectDetails.websiteType}` : "",
         projectDetails.pages ? `Pages: ${projectDetails.pages}` : "",
         projectDetails.style ? `Style: ${projectDetails.style}` : "",
       ].filter(Boolean).join("\n\n"),
-      requestedFeatures: projectDetails.selectedFeatures,
+      requestedFeatures: isBusiness ? selectedPackage.features : projectDetails.selectedFeatures,
       customerLanguage: locale,
       websiteDetails: {
         businessName: projectDetails.projectName,
         businessDescription: projectDetails.business,
-        websiteType: projectDetails.websiteType,
-        pagesNeeded: projectDetails.pages,
-        preferredStyle: projectDetails.style,
-        domainStatus: projectDetails.domain,
-        logoStatus: projectDetails.logo,
-        additionalNotes: projectDetails.notes,
+        websiteType: isBusiness ? selectedPackage.checkoutId : projectDetails.websiteType,
+        pagesNeeded: isBusiness ? [...businessPreferences.pages, ...businessPreferences.otherPages, ...(businessPreferences.help ? ["Help choosing pages requested"] : [])].join(", ") : projectDetails.pages,
+        preferredStyle: isBusiness ? `Style: ${businessPreferences.style}; Colors: ${businessPreferences.palette}` : projectDetails.style,
+        domainStatus: isBusiness ? [businessPreferences.domain, businessPreferences.domain === "yes" ? businessPreferences.domainUrl : ""].filter(Boolean).join(": ") : projectDetails.domain,
+        logoStatus: isBusiness ? businessPreferences.logo : projectDetails.logo,
+        additionalNotes: isBusiness ? businessPreferences.note : projectDetails.notes,
       },
     });
 
@@ -332,11 +355,11 @@ export default function PurchaseFlow({ selectedPackage, onClose, preview = false
   return (
     <CheckoutDialog labelledBy="checkout-title" step={step} onClose={onClose}>
       <div className={styles.checkoutModal}>
-        <button ref={closeRef} type="button" className={styles.checkoutClose} aria-label="Close checkout" onClick={onClose}>X</button>
-        <Progress step={step} />
+        <button ref={closeRef} type="button" className={styles.checkoutClose} aria-label={businessStep ? businessCopy.close : "Close checkout"} onClick={onClose}>X</button>
+        <Progress step={step} labels={businessStep ? businessCopy.progress : undefined} />
         {preview && <p className={styles.demoNotice} role="status">PREVIEW ONLY - no emails, orders, subscriptions or charges.</p>}
         <div className={styles.checkoutStep} data-step={step}>
-          {(["details", "email", "choice", "method"] as Step[]).includes(step) && <button type="button" className={styles.checkoutGhost} onClick={() => setStep(({ details: "review", email: "details", choice: "email", method: "choice" } as Partial<Record<Step, Step>>)[step]!)}>Back</button>}
+          {(["details", "email", "choice", "method"] as Step[]).includes(step) && !businessStep && <button type="button" className={styles.checkoutGhost} onClick={() => setStep(({ details: "review", email: "details", choice: "email", method: "choice" } as Partial<Record<Step, Step>>)[step]!)}>Back</button>}
           {step === "review" && (
             <>
               <p className={styles.checkoutEyebrow}>Review package</p>
@@ -352,7 +375,23 @@ export default function PurchaseFlow({ selectedPackage, onClose, preview = false
             </>
           )}
 
-          {step === "details" && (
+          {businessStep && <BusinessOrderDetails
+            locale={locale} packageName={selectedPackage.title} phase={step as "details" | "email"}
+            name={customerName} business={projectDetails.projectName} email={customerEmail} phone={phone}
+            onIdentity={(field, value) => {
+              setCodeError("");
+              if (field === "name") setCustomerName(value);
+              if (field === "business") updateDetail("projectName", value);
+              if (field === "phone") setPhone(value);
+              if (field === "email") { setCustomerEmail(value); setEmailSent(false); setEmailVerified(false); setEmailVerificationToken(""); setCode(""); }
+            }}
+            value={businessPreferences} onChange={setBusinessPreferences} error={codeError}
+            sending={sendingCode} verifying={verifyingCode} verified={emailVerified} code={code} cooldown={resendSeconds} preview={preview}
+            onCode={value => { setCode(value); setCodeError(""); }} onSend={sendCode} onVerify={verifyCode}
+            onPrevious={() => { setCodeError(""); setStep("review"); }}
+            onEditEmail={() => { setCodeError(""); setStep("details"); }} onPayment={() => setStep("choice")}
+          />}
+          {step === "details" && !isBusiness && (
             <form className={styles.projectDetails} onSubmit={submitProjectDetails}>
               <p className={styles.checkoutEyebrow}>Project details</p>
               <h2 id="checkout-title">Tell us about your project</h2>
@@ -381,7 +420,7 @@ export default function PurchaseFlow({ selectedPackage, onClose, preview = false
             </form>
           )}
 
-          {step === "email" && (
+          {step === "email" && !isBusiness && (
             <>
               <p className={styles.checkoutEyebrow}>Email verification</p>
               <h2 id="checkout-title">Verify your order email</h2>
