@@ -34,6 +34,18 @@ export default function MobileSiteNavigation({ pathname, children }: { pathname:
     motion.reset(false);
   }, [pathname, motion.reset]);
   useLayoutEffect(() => {
+    if (!motion.active || !matchMedia("(max-width: 767px)").matches) return;
+    const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!theme) return;
+    const previous = theme.content;
+    const surface = getComputedStyle(document.documentElement).getPropertyValue("--site-menu-surface").trim();
+    theme.content = surface;
+    return () => {
+      // Navigation may already have installed the destination page's theme.
+      if (theme.content === surface) theme.content = previous;
+    };
+  }, [motion.active]);
+  useLayoutEffect(() => {
     if (!motion.active) {
       // The fixed panel has now left the layout; restore after that DOM commit.
       if (restoreScroll.current) window.scrollTo(scroll.current.x, scroll.current.y);

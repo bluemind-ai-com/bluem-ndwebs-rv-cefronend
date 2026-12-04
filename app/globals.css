@@ -27,6 +27,7 @@
   --page-top-color: #ffffff;
   --ai-top-color: #d9ecfb;
   --chat-menu-surface: #f7f8fa;
+  --site-menu-surface: #f9fafb;
   --ai-top-wash: linear-gradient(180deg, var(--ai-top-color) 0%, #edf6fd 45%, #ffffff 100%);
   --site-bottom-ambient-gradient: linear-gradient(
     0deg,
@@ -54,6 +55,9 @@ html {
 html:has(.blue-top-ambient) { --page-top-color: #174a87; }
 html:has(.ai-ambient) { --page-top-color: var(--ai-top-color); }
 html:has(.ai-ambient [data-public-chat="true"][data-mobile-layout="true"]:not([data-mobile-menu="closed"])) { --page-top-color: var(--chat-menu-surface); }
+@media (max-width: 767px) {
+  html:has([data-site-menu][data-active="true"]) { --page-top-color: var(--site-menu-surface); }
+}
 
 body {
   --font-body-family: "Playfair Display", Georgia, "Times New Roman", serif;
