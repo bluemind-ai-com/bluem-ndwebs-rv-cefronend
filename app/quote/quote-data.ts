@@ -140,7 +140,7 @@ export const packages: QuotePackage[] = [
     id: "03",
     checkoutId: "online-store",
     title: "Online Store",
-    description: "A complete storefront and admin portal to manage products, orders and shipping—with two AI assistants.",
+    description: "A complete storefront and admin portal to manage products, orders and shipping—with two BlueMind AI assistants.",
     price: "25,000 SEK",
     priceNote: "One-time payment · VAT included",
     delivery: "Estimated delivery: 20–40 calendar days",
@@ -150,7 +150,7 @@ export const packages: QuotePackage[] = [
       "Customer storefront and private admin portal",
       "Stripe payments and shipping integration",
       "Product, inventory and order management",
-      "Two AI assistants: shopping and admin guidance",
+      "Two BlueMind AI assistants: shopping assistance and admin guidance",
     ],
     detailSections: [
       { title: "Customer storefront", items: [
@@ -190,7 +190,7 @@ export const packages: QuotePackage[] = [
         "Sales, order and top-product statistics.",
         "Edit store information and policies used by the assistant.",
       ] },
-      { title: "Customer AI assistant", items: [
+      { title: "BlueMind AI shopping assistant", items: [
         "Suggest products from the store catalogue.",
         "Compare products and explain differences.",
         "Help choose sizes using the available size charts.",
@@ -200,7 +200,7 @@ export const packages: QuotePackage[] = [
         "Do not invent reviews, customer photos or product information.",
         "Payment is completed on the secure payment page.",
       ] },
-      { title: "Admin AI assistant", items: [
+      { title: "BlueMind AI admin guidance assistant", items: [
         "Explain dashboard buttons and functions.",
         "Explain how to add products, edit prices and manage orders.",
         "Help the team understand how to use the system.",

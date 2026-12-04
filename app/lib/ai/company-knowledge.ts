@@ -73,8 +73,8 @@ export async function buildCompanyKnowledge({ now = new Date(), fetcher = fetch,
       links: { pricing: "/quote", care: "/care", services: "/services", assistant: "/about-bluemind-ai", process: "/how-we-work", contact: "/contact" },
       assistantDistinctions: {
         businessWebsiteChat: { name: "BlueMind AI Assistant", arabicName: "مساعد BlueMind بالذكاء الاصطناعي", scope: "Answers visitor questions from business information and helps through booking steps", clientSiteActivation: "Not verified; team confirmation required" },
-        onlineStoreCustomerAI: { type: "Generative AI assistant", scope: "Catalogue recommendations, comparisons, size-chart guidance and store policies", privateAdminAccess: false },
-        onlineStoreAdminAI: { type: "Generative AI assistant", scope: "Explain dashboard workflows", automaticChanges: false },
+        onlineStoreCustomerAI: { name: "BlueMind AI", type: "Generative AI assistant", scope: "Catalogue recommendations, comparisons, size-chart guidance and store policies", privateAdminAccess: false },
+        onlineStoreAdminAI: { name: "BlueMind AI", type: "Generative AI assistant", scope: "Explain dashboard workflows", automaticChanges: false },
         setupIncluded: true, providerUsageIncluded: false,
       },
       paymentInformation: {
