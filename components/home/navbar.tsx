@@ -255,6 +255,7 @@ export default function Navbar({ activePath = "/", menuOpen = false, onMenuOpenC
             className={styles.navigationToggle}
             type="button"
             aria-expanded={mobile ? menuOpen : dropdownOpen}
+            aria-label={mobile ? (menuOpen ? languageText.closeMenu : languageText.openMenu) : undefined}
             aria-controls={mobile ? "mobile-site-navigation" : "header-navigation"}
             data-site-menu-trigger
             data-no-translate
@@ -262,7 +263,7 @@ export default function Navbar({ activePath = "/", menuOpen = false, onMenuOpenC
             onPointerLeave={(event) => { if (event.pointerType === "mouse") scheduleDropdownClose(); }}
             onPointerDown={(event) => {
               pointerTypeRef.current = event.pointerType;
-              if (mobile) { event.preventDefault(); event.currentTarget.focus({ preventScroll: true }); }
+              if (mobile && event.pointerType === "mouse") { event.preventDefault(); event.currentTarget.focus({ preventScroll: true }); }
             }}
             onClick={(event) => {
               clearDropdownTimer();
@@ -284,8 +285,11 @@ export default function Navbar({ activePath = "/", menuOpen = false, onMenuOpenC
               }
             }}
           >
-            <span>{languageText.menu}</span>
-            <ChevronDown size={16} aria-hidden="true" />
+            <span className={styles.navigationLabel}>{languageText.menu}</span>
+            <ChevronDown className={styles.navigationChevron} size={16} aria-hidden="true" />
+            <svg className={styles.mobileNavigationIcon} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M2 8H22M9 16H22" />
+            </svg>
           </button>
         </div>
         <nav

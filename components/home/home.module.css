@@ -84,6 +84,7 @@
 .navigationToggle:focus-visible,
 .navigationToggle[aria-expanded="true"] { color: var(--bluemind-blue); background: #edf3fa; }
 .navigationToggle svg { flex-shrink: 0; transition: transform 160ms ease; }
+.mobileNavigationIcon { display: none; }
 .navigationToggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .desktopDropdown { position: absolute; z-index: 40; left: 0; right: 0; top: 100%; visibility: hidden; pointer-events: none; }
 @media (max-width: 767px) { .desktopDropdown { display: none; } }
@@ -432,23 +433,28 @@
   .header[data-scrolled="true"] { padding-top: calc(env(safe-area-inset-top) + 8px); }
   .headerInner {
     width: calc(100% - 24px);
-    padding: 4px 10px;
+    padding: 5px 10px;
     gap: 8px;
     overflow: visible;
   }
   .brand { min-width: 0; width: fit-content; }
-  .brandLogo { --logo-size: 40px; }
-  .headerBrandText { white-space: nowrap; }
-  .headerBrandText > :first-child { font-size: 17px; letter-spacing: 0; }
-  .brand .mobileService { font-size: 8px; letter-spacing: 0; }
-  .headerControls { gap: 6px; }
-  .languageButton { min-width: 56px; padding-inline: 8px; }
+  .header .brand .headerBrand { --font-body-family: "Playfair Display", Georgia, "Times New Roman", serif; gap: 8px; direction: ltr; unicode-bidi: isolate; }
+  .brandLogo { --logo-size: 42px; }
+  .header .brand .headerBrandText { white-space: nowrap; direction: ltr; text-align: left; unicode-bidi: isolate; }
+  .headerBrandText > :first-child { font-size: 22px; letter-spacing: 0; }
+  .brand .mobileService { font-size: 10px; letter-spacing: 0; }
+  .headerControls { gap: 8px; }
+  .header :is(.languageButton, .navigationToggle) { box-sizing: border-box; width: 46px; min-width: 46px; height: 46px; min-height: 46px; padding: 0; gap: 0; justify-content: center; border: 1px solid #2a466e; border-radius: 999px; background: #f8fbff; color: #142d4e; }
+  .languageShort, .languageChevron, .navigationLabel, .navigationChevron { display: none; }
+  .languageIcon { width: 24px; height: 24px; color: inherit; filter: none; }
+  .navigationToggle .mobileNavigationIcon { display: block; transform: none; }
+  .header :is(.languageButton, .navigationToggle):is(:hover, :active) { transform: none; }
   .dropdownViewport { max-height: calc(100dvh - var(--website-header-height, 64px) - env(safe-area-inset-bottom) - 16px); }
 }
 @media (max-width: 380px) {
   .headerInner { padding-inline: 8px; gap: 4px; }
-  .brandLogo { --logo-size: 32px; }
-  .headerBrandText > :first-child { font-size: 16px; }
-  .headerControls { gap: 4px; }
+  .brandLogo { --logo-size: 38px; }
+  .headerBrandText > :first-child { font-size: 20px; }
+  .headerControls { gap: 6px; }
 }
 

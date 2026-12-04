@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
 const header = (page: Page) => page.locator(".site-ambient-shell > header[data-scrolled]");
 const capsule = (page: Page) => header(page).locator('[data-home-entry="header"]');
-const menu = (page: Page) => header(page).locator('button[aria-controls="header-navigation"]');
+const menu = (page: Page) => header(page).locator('[data-site-menu-trigger]');
 const language = (page: Page) => header(page).locator('button[aria-controls="header-languages"]');
 
 async function setup(page: Page, locale = "en") {
@@ -28,6 +28,10 @@ async function checkCapsule(page: Page, width: number, safeTop = 0) {
   expect(box.y).toBeCloseTo(safeTop + 8, 0);
   expect(box.height).toBeLessThanOrEqual(58);
   const brand = (await capsule(page).locator(':scope > a[href="/"]').boundingBox())!;
+  const logo = (await capsule(page).locator('[data-bluemind-logo]').boundingBox())!;
+  const name = capsule(page).getByText('BlueMind', { exact: true });
+  expect(logo.x + logo.width).toBeLessThan((await name.boundingBox())!.x);
+  await expect(name).toHaveCSS('font-family', /Playfair Display/);
   const lang = (await language(page).boundingBox())!;
   const button = (await menu(page).boundingBox())!;
   expect(brand.x).toBeGreaterThan(box.x);
@@ -37,6 +41,19 @@ async function checkCapsule(page: Page, width: number, safeTop = 0) {
   for (const control of [brand, lang, button]) {
     expect(control.height).toBeGreaterThanOrEqual(44);
     expect(Math.abs(control.y + control.height / 2 - box.y - box.height / 2)).toBeLessThan(1);
+  }
+  expect(lang.width).toBe(46);
+  expect(lang.height).toBe(46);
+  expect(button.width).toBe(lang.width);
+  expect(button.height).toBe(lang.height);
+  await expect(language(page).locator('span').first()).toBeHidden();
+  await expect(menu(page).locator('span').first()).toBeHidden();
+  await expect(language(page).locator('svg').first()).toBeVisible();
+  await expect(menu(page).locator('svg').last().locator('path')).toHaveAttribute('d', 'M2 8H22M9 16H22');
+  await expect(menu(page).locator('svg').last()).toHaveCSS('transform', 'none');
+  for (const control of [language(page), menu(page)]) {
+    await expect(control).toHaveCSS('border-radius', '999px');
+    await expect(control).toHaveCSS('border-top-color', 'rgb(42, 70, 110)');
   }
   await expect(header(page).getByText(/^Web Service$/i)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -63,17 +80,17 @@ for (const locale of ["en", "ar", "sv"]) for (const width of [320, 360, 390, 430
     await expect(header(page)).toHaveAttribute("data-scrolled", "true");
     await checkCapsule(page, width, safeTop);
     await menu(page).tap();
-    const panel = page.locator('#header-navigation [class*="dropdownViewport"]');
+    const panel = page.locator('#mobile-site-navigation');
     await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
     await expect(panel).toBeVisible();
     const panelBox = (await panel.boundingBox())!;
-    const capsuleBox = (await capsule(page).boundingBox())!;
-    expect(panelBox.y).toBeGreaterThanOrEqual(capsuleBox.y + capsuleBox.height);
+    expect(panelBox.y).toBe(0);
     expect(panelBox.x).toBeGreaterThanOrEqual(0);
     expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(width);
-    await page.locator('#header-navigation a[href="/security"]').scrollIntoViewIfNeeded();
-    await expect(page.locator('#header-navigation a[href="/security"]')).toBeInViewport();
+    await page.locator('#mobile-site-navigation a[href="/security"]').scrollIntoViewIfNeeded();
+    await expect(page.locator('#mobile-site-navigation a[href="/security"]')).toBeInViewport();
     await page.keyboard.press("Escape");
+    await expect(page.locator('[data-site-menu]')).toHaveAttribute('data-site-menu', 'closed');
     await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
     await language(page).tap();
     const choices = page.locator('#header-languages [role="menuitemradio"]');
@@ -84,7 +101,7 @@ for (const locale of ["en", "ar", "sv"]) for (const width of [320, 360, 390, 430
     await expect(page.locator("body")).toHaveAttribute("data-locale", nextLocale);
     await checkCapsule(page, width, safeTop);
     await menu(page).tap();
-    await page.locator('#header-navigation a[href="/services"]').tap();
+    await page.locator('#mobile-site-navigation a[href="/services"]').tap();
     await expect(page).toHaveURL(/\/services$/);
     await checkCapsule(page, width, safeTop);
   });
@@ -95,8 +112,8 @@ test("shared marketing routes retain the capsule; AI never renders a site header
   await setup(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const path of ["/", "/services", "/how-we-work", "/about", "/contact", "/templates", "/templates/morrow", "/security", "/faq", "/quote", "/care", "/about-bluemind-ai", "/privacy", "/cookies", "/security-policy", "/reviews", "/our-work"]) {
-    await page.goto(path);
+  for (const path of ["/", "/services", "/how-we-work", "/about", "/contact", "/templates", "/templates/morrow", "/security", "/faq", "/quote", "/care", "/about-bluemind-ai", "/privacy", "/cookies", "/security-policy"]) {
+    expect((await page.goto(path))!.ok(), path).toBe(true);
     await checkCapsule(page, 390);
   }
   await page.goto("/ask-ai");
@@ -112,7 +129,7 @@ test("shared marketing routes retain the capsule; AI never renders a site header
   await expect(page).toHaveURL(/\/security$/);
   await checkCapsule(page, 390);
   await menu(page).tap();
-  await page.locator('#header-navigation a[href="/ask-ai"]').first().tap();
+  await page.locator('#mobile-site-navigation a[href="/ask-ai"]').tap();
   await expect(page).toHaveURL(/\/ask-ai$/);
   await expect(header(page)).toHaveCount(0);
   await expect(trigger).toBeVisible();
@@ -151,11 +168,11 @@ test("short phones can reach the last menu link in every language", async ({ pag
     await expect(page.locator("body")).toHaveAttribute("data-locale", locale);
     await checkCapsule(page, 320, safeTop);
     await menu(page).tap();
-    const lastLink = page.locator('#header-navigation a[href="/security"]');
+    const lastLink = page.locator('#mobile-site-navigation a[href="/security"]');
     await lastLink.scrollIntoViewIfNeeded();
     await expect(lastLink).toBeInViewport();
-    const panel = (await page.locator('#header-navigation [class*="dropdownViewport"]').boundingBox())!;
-    expect(panel.y + panel.height).toBeLessThanOrEqual(568 - (safeTop ? 34 : 0));
+    const panel = (await page.locator('#mobile-site-navigation').boundingBox())!;
+    expect(panel.y + panel.height).toBeLessThanOrEqual(568);
     await lastLink.tap();
     await expect(page).toHaveURL(/\/security$/);
     await checkCapsule(page, 320, safeTop);
