@@ -13,6 +13,11 @@ for (const locale of ["ar", "sv"]) test(`translated modals remain centered: ${lo
     await page.goto(route);
     const choose = page.locator("article button").filter({hasText: /Choose|Select|Välj|اختر/}).first();
     await choose.click(); await centered(page);
+    if (route === "/care") {
+      const close = await page.locator("dialog button").first().boundingBox();
+      const eyebrow = await page.locator("dialog [class*='modalEyebrow']").boundingBox();
+      expect(eyebrow!.x + eyebrow!.width).toBeLessThan(close!.x);
+    }
     await page.screenshot({path:`test-results/checkout/${route.slice(1)}-${locale}.png`});
     await page.keyboard.press("Escape");
   }
