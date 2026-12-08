@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { ArrowUpRight, Bot, Building2, CalendarCheck, CalendarDays, Coffee, Dumbbell, GraduationCap, HandHeart, Hotel, House, Palette, Rocket, Scissors, ShoppingBag, Stethoscope, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { useLocalization } from "../localization-provider";
 import TextActionLabel from "../text-action-label";
@@ -20,6 +21,13 @@ const exampleDescriptions = {
   ar: "صمّمنا هالنماذج حتى تقدر تجرّبها. اختَر واحد وشوف كيف بيشتغل.",
   sv: "Vi har byggt de här exemplen så att du kan testa dem. Välj ett och prova.",
 } as const;
+
+const categoryIcons: Record<DemoCategoryId, LucideIcon> = {
+  restaurant: UtensilsCrossed, cafe: Coffee, salon: Scissors, store: ShoppingBag,
+  company: Building2, portfolio: Palette, "product-launch": Rocket, appointment: CalendarCheck,
+  hotel: Hotel, "real-estate": House, clinic: Stethoscope, fitness: Dumbbell,
+  courses: GraduationCap, events: CalendarDays, nonprofit: HandHeart, "ai-platform": Bot,
+};
 
 export default function WhatWeDo() {
   const { locale } = useLocalization();
@@ -47,7 +55,9 @@ export default function WhatWeDo() {
         <h3 className={styles.examplesTitle}>{exampleTitles[locale]}</h3>
         <p className={styles.examplesDescription} data-demo-description>{exampleDescriptions[locale]}</p>
         <div className={styles.types} aria-label={exampleTitles[locale]} data-demo-categories>
-          {demoCategories.map(category => <button
+          {demoCategories.map(category => {
+            const Icon = categoryIcons[category.id];
+            return <button
             key={category.id}
             ref={element => { if (selectedCategory === category.id) opener.current = element; }}
             type="button"
@@ -57,8 +67,10 @@ export default function WhatWeDo() {
             aria-pressed={selectedCategory === category.id}
             onClick={(event) => { opener.current = event.currentTarget; setSelectedCategory(category.id); }}
           >
+            <Icon className={styles.typeIcon} aria-hidden="true" />
             <span>{category.label[locale]}</span>
-          </button>)}
+            <ArrowUpRight className={styles.typeArrow} aria-hidden="true" />
+          </button>; })}
         </div>
       </div>
       <p className={styles.features}>{text.features}</p>
